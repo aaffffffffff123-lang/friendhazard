@@ -1,0 +1,72 @@
+.fh-language {
+  position: absolute;
+  z-index: 4;
+  top: calc(14px + var(--safe-t));
+  left: calc(66px + var(--safe-l));
+  display: inline-flex;
+  align-items: center;
+  color: var(--ink);
+  background: rgba(255, 255, 255, .94);
+  border: 2px solid currentColor;
+  border-radius: 7px;
+  pointer-events: auto;
+  touch-action: manipulation;
+}
+.fh-language svg { position: absolute; left: 8px; pointer-events: none; }
+#fh-language {
+  color: inherit;
+  font: 700 13px/1.2 system-ui, sans-serif;
+  min-height: 36px;
+  padding: 4px 4px 4px 28px;
+  border: 0;
+  border-radius: 5px;
+  background: transparent;
+  cursor: pointer;
+}
+#fh-language:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
+html:not([lang="ko"]) body { word-break: normal; }
+html:not([lang="ko"]) #title .logo,
+html:not([lang="ko"]) #slam .gold,
+html:not([lang="ko"]) #bslam .gold { font-size: clamp(29px, min(9.2vw, 13vh), 112px); }
+html[lang="en"] :is(.cert h2, .cert .org, #start, #again, #result .lbl, #resume, .inkbtn.small) { letter-spacing: .025em; }
+html[lang="en"] .stamp b { font-size: 17px; }
+html[lang="en"] .stamp small { font-size: 8px; letter-spacing: 0; }
+html:not([lang="ko"]) :is(#lockHint, #prompt, #backHint) { max-width: 94vw; width: max-content; white-space: normal; text-align: center; }
+html:not([lang="ko"]) :is(#title, #gate) .touchkeys span { display: inline; white-space: normal; text-align: center; }
+html:not([lang="ko"]) .bubble { max-width: min(86vw, 25em); white-space: normal; text-align: center; }
+#crowdCaption {
+  position: absolute;
+  left: 50%;
+  top: 30%;
+  transform: translateX(-50%);
+  padding: 4px 9px;
+  border-radius: 4px;
+  color: white;
+  background: rgba(25, 21, 27, .8);
+  max-width: 86vw;
+  width: max-content;
+  text-align: center;
+  font: 700 clamp(13px, 3.6vw, 18px)/1.4 var(--font-sans);
+  pointer-events: none;
+}
+@media (max-width: 620px) {
+  html:not([lang="ko"]) #ui:has(#title:not([hidden])) #arcade .arcade-word { display: none; }
+}
+@media (max-height: 480px) {
+  html:not([lang="ko"]) .cert { padding: 14px 22px; }
+  html:not([lang="ko"]) .cert dl { margin: 6px 4px; gap: 4px 10px; }
+  html:not([lang="ko"]) .cert .body { margin-bottom: 5px; }
+}
+html:not([lang="ko"]) #sub { width: max-content; max-width: calc(100% - 32px); white-space: normal; text-align: center; }
+html[lang="ja"] {
+  --font-sans: "Hiragino Kaku Gothic ProN", "Yu Gothic", system-ui, sans-serif;
+  --font-serif: "Hiragino Mincho ProN", "Yu Mincho", serif;
+}
+html[lang^="zh"] { --font-sans: system-ui, sans-serif; --font-serif: serif; }
+html:is([lang="ja"], [lang^="zh"]) .gold { font-family: var(--font-sans); font-weight: 900; }
+@media (max-width: 370px) {
+  html[lang="ko"] #ui:has(#arcade) .fh-language {
+    top: calc(65px + var(--safe-t));
+    left: calc(14px + var(--safe-l));
+  }
+}
