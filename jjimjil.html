@@ -1804,7 +1804,7 @@ function makePriceTex() {
       g.textAlign = 'left'; g.fillStyle = '#ffffff'; g.font = `900 34px ${FONT_SANS}`; g.fillText(a, 62, y, 204);
       g.textAlign = 'right'; g.fillStyle = '#ffe9a8'; g.fillText(b, 452, y, 172);
     });
-    g.textAlign = 'center'; g.fillStyle = 'rgba(255, 255, 255, 0.7)'; g.font = `700 22px ${FONT_SANS}`; g.fillText(FHLocale.t('24시간 영업'), 256, 482);
+    g.textAlign = 'center'; g.fillStyle = 'rgba(255, 255, 255, 0.7)'; g.font = `700 22px ${FONT_SANS}`; g.fillText(FHLocale.t('24시간 영업'), 256, 472);
   });
 }
 // 작은 흰 안내판
@@ -1879,7 +1879,7 @@ function makeExitTex() {
   return signTex(256, 128, (g) => {
     g.fillStyle = '#17a64a'; g.fillRect(0, 0, 256, 128);
     g.fillStyle = '#ffffff';
-    g.fillRect(150, 22, 66, 84); g.fillStyle = '#17a64a'; g.fillRect(158, 30, 50, 76);
+    g.fillRect(150, 16, 66, 72); g.fillStyle = '#17a64a'; g.fillRect(158, 24, 50, 64);
     g.fillStyle = '#ffffff';
     g.beginPath(); g.arc(96, 34, 11, 0, TAU); g.fill();
     g.lineWidth = 12; g.lineCap = 'round'; g.strokeStyle = '#ffffff';
