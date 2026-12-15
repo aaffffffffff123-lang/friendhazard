@@ -33,7 +33,7 @@ html[lang="en"] .stamp b { font-size: 17px; }
 html[lang="en"] .stamp small { font-size: 8px; letter-spacing: 0; }
 html:not([lang="ko"]) :is(#lockHint, #prompt, #backHint) { max-width: 94vw; width: max-content; white-space: normal; text-align: center; }
 html:not([lang="ko"]) :is(#title, #gate) .touchkeys span { display: inline; white-space: normal; text-align: center; }
-html:not([lang="ko"]) .bubble { max-width: min(86vw, 25em); white-space: normal; text-align: center; }
+html:not([lang="ko"]) .bubble { width: max-content; max-width: min(86vw, 25em); white-space: normal; text-align: center; }
 #crowdCaption {
   position: absolute;
   left: 50%;

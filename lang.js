@@ -1,12 +1,12 @@
 // Shared by the street, boarding house and bathhouse.
 const FHLocale = (() => {
   const copy = {
-    "친구하자드": ["Friend Hazard", "トモダチハザード", "交友危机", "交友危機"],
-    "친구하자드 — 집": ["Friend Hazard — Home", "トモダチハザード — 自宅", "交友危机 — 住处", "交友危機 — 住處"],
-    "친구하자드 — 찜질방": ["Friend Hazard — Bathhouse", "トモダチハザード — チムジルバン", "交友危机 — 汗蒸房", "交友危機 — 汗蒸房"],
+    "친구하자드": ["Friend Hazard", "トモダチハザード", "友化危机", "友化危機"],
+    "친구하자드 — 집": ["Friend Hazard — Home", "トモダチハザード — 自宅", "友化危机 — 住处", "友化危機 — 住處"],
+    "친구하자드 — 찜질방": ["Friend Hazard — Bathhouse", "トモダチハザード — チムジルバン", "友化危机 — 汗蒸房", "友化危機 — 汗蒸房"],
     "인간들의 정신건강이 악화되어 정신건강한 사람이 희귀해진 근미래, 정신건강 1급인 나에게 사람들이 친구해 달라며 몰려온다.": ["In a near future where good mental health is rare, I’m rated Grade 1. Now everyone wants to be my friend.", "心を病む人が増え、健やかな心の持ち主が珍しくなった近未来。「心の健康度1級」の私に、人々が「友だちになって」と押し寄せる。", "在心理健康的人已成少数的近未来，我被评为心理健康一级。人们蜂拥而来，都想和我交朋友。", "在心理健康的人已成少數的近未來，我被評為心理健康一級。人們蜂擁而來，都想和我交朋友。"],
-    "친구하자드 — 집 안.": ["Friend Hazard, inside the boarding house.", "トモダチハザードの下宿ステージ。", "交友危机的出租屋关卡。", "交友危機的出租屋關卡。"],
-    "친구하자드 — 찜질방.": ["Friend Hazard, inside the Korean bathhouse.", "トモダチハザードのチムジルバンステージ。", "交友危机的韩式汗蒸房关卡。", "交友危機的韓式汗蒸房關卡。"],
+    "친구하자드 — 집 안.": ["Friend Hazard, inside the boarding house.", "トモダチハザードの下宿ステージ。", "友化危机的出租屋关卡。", "友化危機的出租屋關卡。"],
+    "친구하자드 — 찜질방.": ["Friend Hazard, inside the Korean bathhouse.", "トモダチハザードのチムジルバンステージ。", "友化危机的韩式汗蒸房关卡。", "友化危機的韓式汗蒸房關卡。"],
     "언어": ["Language", "言語", "语言", "語言"],
     "자동": ["Auto", "自動", "自动", "自動"],
     "시작": ["Start", "はじめる", "开始", "開始"],
