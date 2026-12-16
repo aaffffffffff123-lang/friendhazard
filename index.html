@@ -235,7 +235,7 @@ body { font-family: var(--font-sans); word-break: keep-all; overflow-wrap: anywh
 #bubbles { position: absolute; inset: 0; overflow: hidden; }
 .bwrap { position: absolute; left: 0; top: 0; will-change: transform; }
 .bubble { position: absolute; left: 0; bottom: 8px; transform: translateX(-50%); padding: 5px 10px 6px; background: #fff; border: 2px solid var(--ink); border-radius: 13px; font-weight: 700; font-size: 13.5px; line-height: 1.25; color: var(--ink); white-space: nowrap; }
-.bubble::after { content: ""; position: absolute; left: 50%; bottom: -6px; width: 9px; height: 9px; background: #fff; border-right: 2px solid var(--ink); border-bottom: 2px solid var(--ink); transform: translateX(-50%) rotate(45deg); }
+.bubble::after { content: ""; position: absolute; left: var(--tail-x, 50%); bottom: -6px; width: 9px; height: 9px; background: #fff; border-right: 2px solid var(--ink); border-bottom: 2px solid var(--ink); transform: translateX(-50%) rotate(45deg); }
 .bubble.big { font-size: 16px; font-weight: 900; padding: 7px 13px 8px; }
 .bubble.refusal { font-size: clamp(20px, 5vw, 26px); }
 .bubble.soft { border-color: rgba(31, 26, 36, 0.55); color: var(--ink-2); font-size: 12px; }
@@ -5845,7 +5845,17 @@ function fadeBubble(b) { if (b.ending) return; b.ending = true; b.et = 0; b.el.c
 function clearBubbles() { for (const b of [...bubbles]) removeBubble(b); }
 const _bs = { x: 0, y: 0, z: 0 };
 function updateBubbles(dt) {
-  for (const b of [...bubbles]) {
+  if (!bubbles.size) return;
+  // Reserve story dialogue first. Only repeated crowd pleas may yield space.
+  const occupied = [];
+  const ordered = [...bubbles].sort((a, b) => Number(a.plea) - Number(b.plea));
+  if (ordered[ordered.length - 1].plea) {
+    for (const id of ['hud', 'mute', 'pauseBtn', 'arcade']) {
+      const r = $(id).getBoundingClientRect();
+      if (r.width) occupied.push(r);
+    }
+  }
+  for (const b of ordered) {
     b.t += dt;
     if (b.ending) { b.et += dt; if (b.et > 0.55) { removeBubble(b); continue; } }
     else {
@@ -5861,10 +5871,32 @@ function updateBubbles(dt) {
     toScreen(x, y, z, _bs);
     if (b.plea && (_bs.z < -1 || _bs.z > 1 || _bs.x < -40 || _bs.x > VW + 40 || _bs.y < 0 || _bs.y > VH + 40)) { removeBubble(b); continue; }
     if (_bs.z > 1 || (o !== ME && houseHides(x, y, z))) { b.wrap.style.visibility = 'hidden'; continue; }
+    if (b.wcache !== b.shown || b.viewWidth !== VW || b.wasEnding !== b.ending) {
+      b.wcache = b.shown; b.viewWidth = VW; b.wasEnding = b.ending;
+      b.hw = b.el.offsetWidth / 2; b.height = b.el.offsetHeight;
+    }
+    let bx = clamp(_bs.x, b.hw + 6, VW - b.hw - 6);
+    const by = Math.max(_bs.y, b.instant ? b.height + 14 : 44);
+    const top = by - 8 - b.height, bottom = by - 1;
+    if (b.plea) {
+      if (b.ending && b.wrap.style.visibility === 'hidden') continue;
+      // Slide sideways only while the tail can still point at the speaker.
+      const row = occupied.filter(r => r.bottom + 2 > top && bottom + 2 > r.top);
+      const candidates = [bx];
+      for (const r of row) candidates.push(r.left - b.hw - 4, r.right + b.hw + 4);
+      let best, distance = Infinity;
+      for (const cx of candidates) {
+        const d = Math.abs(cx - _bs.x);
+        if (d >= distance || d > b.hw - 12 || cx < b.hw + 6 || cx > VW - b.hw - 6) continue;
+        if (row.some(r => cx + b.hw + 3 > r.left && cx - b.hw - 3 < r.right)) continue;
+        best = cx; distance = d;
+      }
+      if (best == null) { b.wrap.style.visibility = 'hidden'; continue; }
+      bx = best;
+      b.el.style.setProperty('--tail-x', 'calc(50% + ' + (_bs.x - bx).toFixed(1) + 'px)');
+    }
+    occupied.push({left: bx - b.hw, right: bx + b.hw, top, bottom});
     b.wrap.style.visibility = '';
-    if (b.wcache !== b.shown) { b.wcache = b.shown; b.hw = b.el.offsetWidth / 2; }
-    const bx = clamp(_bs.x, b.hw + 6, VW - b.hw - 6);
-    const by = Math.max(_bs.y, b.instant ? b.el.offsetHeight + 14 : 44);
     b.wrap.style.transform = `translate3d(${bx.toFixed(1)}px, ${by.toFixed(1)}px, 0)`;
   }
 }
