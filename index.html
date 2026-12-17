@@ -9,6 +9,7 @@
 <link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2064%2064%27%3E%3Ccircle%20cx%3D%2732%27%20cy%3D%2734%27%20r%3D%2727%27%20fill%3D%27%23ffdcc6%27%20stroke%3D%27%231f1a24%27%20stroke-width%3D%273%27/%3E%3Cpath%20d%3D%27M6%2030C6%2012%2020%205%2033%205s26%208%2025%2025c-6-9-16-12-27-12S12%2021%206%2030z%27%20fill%3D%27%231c1519%27/%3E%3Cellipse%20cx%3D%2722%27%20cy%3D%2735%27%20rx%3D%277%27%20ry%3D%278.5%27%20fill%3D%27%233a1f12%27/%3E%3Cellipse%20cx%3D%2742%27%20cy%3D%2735%27%20rx%3D%277%27%20ry%3D%278.5%27%20fill%3D%27%233a1f12%27/%3E%3Ccircle%20cx%3D%2719.5%27%20cy%3D%2731.5%27%20r%3D%273%27%20fill%3D%27%23fff%27/%3E%3Ccircle%20cx%3D%2739.5%27%20cy%3D%2731.5%27%20r%3D%273%27%20fill%3D%27%23fff%27/%3E%3Ccircle%20cx%3D%2724.5%27%20cy%3D%2738.5%27%20r%3D%271.4%27%20fill%3D%27%23fff%27/%3E%3Ccircle%20cx%3D%2744.5%27%20cy%3D%2738.5%27%20r%3D%271.4%27%20fill%3D%27%23fff%27/%3E%3Cpath%20d%3D%27M26%2047q6%205%2012%200%27%20fill%3D%27none%27%20stroke%3D%27%238c3a3a%27%20stroke-width%3D%272.6%27%20stroke-linecap%3D%27round%27/%3E%3Ccircle%20cx%3D%2713%27%20cy%3D%2744%27%20r%3D%274%27%20fill%3D%27%23ff9db0%27%20opacity%3D%27.7%27/%3E%3Ccircle%20cx%3D%2751%27%20cy%3D%2744%27%20r%3D%274%27%20fill%3D%27%23ff9db0%27%20opacity%3D%27.7%27/%3E%3Ccircle%20cx%3D%2747%27%20cy%3D%2724%27%20r%3D%271.8%27%20fill%3D%27%23d3122c%27/%3E%3Ccircle%20cx%3D%2751%27%20cy%3D%2728%27%20r%3D%271.1%27%20fill%3D%27%23d3122c%27/%3E%3C/svg%3E">
 
 <title>친구하자드</title>
+<script src="./stage-link.js"></script>
 <script src="./lang.js"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -327,11 +328,6 @@ body { font-family: var(--font-sans); word-break: keep-all; overflow-wrap: anywh
 <link rel="stylesheet" href="./lang.css">
 </head>
 <body>
-<script>
-  // 집(gosiwon.html)에서 막 나왔으면 시작 화면을 건너뛰고 하얀 화면에서 이어 간다
-  (function () { try { var v = JSON.parse(sessionStorage.getItem('fh_link') || 'null'); if (!v) { var m = location.hash.match(/[#&]s=([^&]+)/); if (m) v = JSON.parse(decodeURIComponent(m[1])); } if (v && v.v === 1 && v.dir === 'out' && Date.now() - (v.at || 0) < 6 * 3600e3) document.documentElement.classList.add('linkout'); } catch (e) {} })();
-</script>
-
 <canvas tabindex="-1" id="c" aria-label="게임 화면" data-fh-aria="게임 화면"></canvas>
 <div id="ui">
   <div id="danger"></div>
@@ -467,22 +463,7 @@ const store = {
 };
 const QS = new URLSearchParams(location.search);
 let IS_TOUCH = (window.matchMedia && window.matchMedia('(pointer: coarse)').matches) || ('ontouchstart' in window) || (navigator.maxTouchPoints || 0) > 0;
-// 집 안(1인칭 고시원, gosiwon.html)과 오가며 넘겨주는 판 상태. 같은 탭 안에서만 쓰고, 막힌 브라우저는 주소 뒤에 붙여 넘긴다.
-const LINK_KEY = 'fh_link';
-function linkRead() {
-  let v = null;
-  try { v = JSON.parse(sessionStorage.getItem(LINK_KEY) || 'null'); } catch (e) { v = null; }
-  if (!v) { const m = location.hash.match(/[#&]s=([^&]+)/); if (m) { try { v = JSON.parse(decodeURIComponent(m[1])); } catch (e) { v = null; } } }
-  return v && v.v === 1 && Date.now() - (v.at || 0) < 6 * 3600e3 ? v : null;
-}
-function linkWrite(o) {
-  const v = Object.assign({ v: 1, at: Date.now() }, o);
-  try { sessionStorage.setItem(LINK_KEY, JSON.stringify(v)); return ''; } catch (e) { return '#s=' + encodeURIComponent(JSON.stringify(v)); }
-}
-function linkClear() { try { sessionStorage.removeItem(LINK_KEY); } catch (e) { /* 무시 */ } if (location.hash) history.replaceState(null, '', location.pathname + location.search); }
-// 집에서 막 나온 참이면 그 상태로 이어서
-const RETURN = (() => { const l = linkRead(); if (l && l.dir === 'in') linkClear(); return l && l.dir === 'out' ? l : null; })();
-if (RETURN) linkClear();
+const RETURN = FHStage.entry;
 
 // 에스팀랩의 온이 원본을 작은 기관 마크로만 사용한다.
 const ONI_MARK_SRC = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent("<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 100 100\" width=\"100\" height=\"100\"><defs><linearGradient id=\"agency-pink\" x1=\"0\" y1=\"0\" x2=\"0\" y2=\"1\"><stop offset=\"0\" stop-color=\"#fff6fa\"/><stop offset=\"1\" stop-color=\"#ffd6e4\"/></linearGradient><clipPath id=\"agency-circle\"><circle cx=\"50\" cy=\"50\" r=\"45\"/></clipPath></defs><circle cx=\"50\" cy=\"50\" r=\"48\" fill=\"#fff\"/><g clip-path=\"url(#agency-circle)\"><circle cx=\"50\" cy=\"50\" r=\"45\" fill=\"url(#agency-pink)\"/><svg x=\"6\" y=\"6\" width=\"88\" height=\"88\" viewBox=\"58 34 84 84\"><defs>\n  <linearGradient id=\"q1gl\" x1=\"0\" y1=\"0\" x2=\"1\" y2=\"0\"><stop offset=\"0\" stop-color=\"#FFFFFF\"/><stop offset=\".55\" stop-color=\"#EDF2F8\"/><stop offset=\"1\" stop-color=\"#C4D2E1\"/></linearGradient>\n  <linearGradient id=\"q1hg\" x1=\"0\" y1=\"0\" x2=\"1\" y2=\"0\"><stop offset=\"0\" stop-color=\"#D92741\"/><stop offset=\".35\" stop-color=\"#FF6478\"/><stop offset=\"1\" stop-color=\"#BF1A35\"/></linearGradient>\n  <radialGradient id=\"q1bl\" cx=\".36\" cy=\".3\" r=\".78\"><stop offset=\"0\" stop-color=\"#FF97A4\"/><stop offset=\".5\" stop-color=\"#F23A53\"/><stop offset=\"1\" stop-color=\"#B0112C\"/></radialGradient>\n  <radialGradient id=\"q1ey\" cx=\".38\" cy=\".32\" r=\".75\"><stop offset=\"0\" stop-color=\"#FFFFFF\"/><stop offset=\".72\" stop-color=\"#F4F2F8\"/><stop offset=\"1\" stop-color=\"#C9C1D8\"/></radialGradient>\n  <radialGradient id=\"q1hd\" cx=\".35\" cy=\".3\" r=\".8\"><stop offset=\"0\" stop-color=\"#FFFFFF\"/><stop offset=\"1\" stop-color=\"#C9D5E2\"/></radialGradient>\n  <linearGradient id=\"q1lid\" x1=\"0\" y1=\"0\" x2=\"0\" y2=\"1\"><stop offset=\"0\" stop-color=\"#E6EDF5\"/><stop offset=\"1\" stop-color=\"#D3DEEA\"/></linearGradient>\n  <filter id=\"q1bl2\" x=\"-60%\" y=\"-60%\" width=\"220%\" height=\"220%\"><feGaussianBlur stdDeviation=\"4\"/></filter>\n  <clipPath id=\"q1cl\"><path d=\"M84 56 L84 244.11 A24 24 0 1 0 116 244.11 L116 56 A16 16 0 0 0 84 56 Z\"/></clipPath>\n  <clipPath id=\"q1c1\"><circle cx=\"85\" cy=\"81\" r=\"15\"/></clipPath>\n  <clipPath id=\"q1c2\"><circle cx=\"115\" cy=\"81\" r=\"15\"/></clipPath>\n  </defs><g transform=\"rotate(-2 100 280)\"><path d=\"M85 150 Q66.5 166.6 64 188\" fill=\"none\" stroke=\"#93A7BD\" stroke-width=\"5.2\" stroke-linecap=\"round\"/>\n  <circle cx=\"64\" cy=\"188\" r=\"7\" fill=\"url(#q1hd)\" stroke=\"#8FA3B8\" stroke-width=\"1.3\"/><path d=\"M115 150 Q133.5 166.6 136 188\" fill=\"none\" stroke=\"#93A7BD\" stroke-width=\"5.2\" stroke-linecap=\"round\"/>\n  <circle cx=\"136\" cy=\"188\" r=\"7\" fill=\"url(#q1hd)\" stroke=\"#8FA3B8\" stroke-width=\"1.3\"/><ellipse cx=\"100\" cy=\"292\" rx=\"32\" ry=\"6.5\" fill=\"#3B2A55\" opacity=\".18\" filter=\"url(#q1bl2)\"/>\n  <path d=\"M84 56 L84 244.11 A24 24 0 1 0 116 244.11 L116 56 A16 16 0 0 0 84 56 Z\" fill=\"url(#q1gl)\"/>\n  <g clip-path=\"url(#q1cl)\">\n    <rect class=\"oni-liquid\" x=\"95.5\" y=\"171.0\" width=\"9\" height=\"91.0\" rx=\"4.5\" fill=\"url(#q1hg)\"/>\n    <circle cx=\"100\" cy=\"262\" r=\"20.5\" fill=\"url(#q1bl)\"/>\n    <rect x=\"109\" y=\"40\" width=\"10\" height=\"220\" fill=\"#3B2A55\" opacity=\".05\"/>\n  </g>\n  <path d=\"M104 150 H112.5\" stroke=\"#8C9FB4\" stroke-width=\"1.7\" stroke-linecap=\"round\"/><path d=\"M107 162 H112.5\" stroke=\"#8C9FB4\" stroke-width=\"1.7\" stroke-linecap=\"round\"/><path d=\"M104 174 H112.5\" stroke=\"#8C9FB4\" stroke-width=\"1.7\" stroke-linecap=\"round\"/><path d=\"M107 186 H112.5\" stroke=\"#8C9FB4\" stroke-width=\"1.7\" stroke-linecap=\"round\"/><path d=\"M104 198 H112.5\" stroke=\"#8C9FB4\" stroke-width=\"1.7\" stroke-linecap=\"round\"/><path d=\"M107 210 H112.5\" stroke=\"#8C9FB4\" stroke-width=\"1.7\" stroke-linecap=\"round\"/><path d=\"M104 222 H112.5\" stroke=\"#8C9FB4\" stroke-width=\"1.7\" stroke-linecap=\"round\"/><path d=\"M107 234 H112.5\" stroke=\"#8C9FB4\" stroke-width=\"1.7\" stroke-linecap=\"round\"/>\n  <rect x=\"88.2\" y=\"112\" width=\"4.4\" height=\"112\" rx=\"2.2\" fill=\"#fff\" opacity=\".95\"/>\n  <ellipse cx=\"92.5\" cy=\"254\" rx=\"4.6\" ry=\"7\" fill=\"#fff\" opacity=\".78\" transform=\"rotate(24 92.5 254)\"/>\n  <circle cx=\"108\" cy=\"271\" r=\"2.2\" fill=\"#fff\" opacity=\".45\"/>\n  <path d=\"M84 56 L84 244.11 A24 24 0 1 0 116 244.11 L116 56 A16 16 0 0 0 84 56 Z\" fill=\"none\" stroke=\"#9EB1C6\" stroke-width=\"1.4\" opacity=\".85\"/><ellipse cx=\"88.6\" cy=\"100\" rx=\"4.6\" ry=\"2.8\" fill=\"#FF8DA8\" opacity=\".75\"/><ellipse cx=\"111.4\" cy=\"100\" rx=\"4.6\" ry=\"2.8\" fill=\"#FF8DA8\" opacity=\".75\"/><circle cx=\"85\" cy=\"81\" r=\"15\" fill=\"url(#q1ey)\"/><g clip-path=\"url(#q1c1)\"><circle cx=\"85\" cy=\"82.5\" r=\"6.8\" fill=\"#2A1F3D\"/><circle cx=\"87.3\" cy=\"79.9\" r=\"2.3\" fill=\"#fff\"/></g><circle cx=\"85\" cy=\"81\" r=\"15\" fill=\"none\" stroke=\"#B3A8C6\" stroke-width=\"1.1\"/><circle cx=\"115\" cy=\"81\" r=\"15\" fill=\"url(#q1ey)\"/><g clip-path=\"url(#q1c2)\"><circle cx=\"115\" cy=\"82.5\" r=\"6.8\" fill=\"#2A1F3D\"/><circle cx=\"117.3\" cy=\"79.9\" r=\"2.3\" fill=\"#fff\"/></g><circle cx=\"115\" cy=\"81\" r=\"15\" fill=\"none\" stroke=\"#B3A8C6\" stroke-width=\"1.1\"/><path d=\"M72 60 Q84 54 96 59\" fill=\"none\" stroke=\"#3B2A55\" stroke-width=\"4.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path d=\"M104 59 Q116 54 128 60\" fill=\"none\" stroke=\"#3B2A55\" stroke-width=\"4.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path d=\"M94 106 Q100 111 106 106\" fill=\"none\" stroke=\"#3B2A55\" stroke-width=\"2.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/></g></svg></g></svg>");
@@ -8389,10 +8370,10 @@ function goInside() {
     main.shells = SG.on ? SG.shells : 0;
   }
   const to = sauna ? 'jjimjil' : 'gosiwon';
-  const hash = linkWrite({ dir: 'in', to, kills: G.kills, main });
+  FHStage.send({ dir: 'in', to, kills: G.kills, main });
   stopAllVoices(); musicStop(true);
   G.paused = true;
-  location.replace('./' + to + '.html' + location.search + hash);
+  location.replace('./' + to + '.html' + location.search);
 }
 // 집에서 막 나온 장면: 문은 열린 채, 친구들은 문 앞을 막아 서 있고, 사람들은 집 앞에 모여 기다린다. 처음 누르면 이어진다.
 function placeWaitingCrowd(n) {
@@ -8678,7 +8659,7 @@ window.__fh = {
   meBadgeCanvas: () => MR.torso.children.find((m) => Array.isArray(m.material) && m.material[4]?.map)?.material[4].map.image,
   carePosterCanvas: () => carePosterTex.image,
   startIntro, drop, startEnding, restart,
-  house: HOUSE, sg: SG, houseHide, houseAppear, startEnterHouse, setupReturn, resumeFromHouse, sgEquip, sgDiscard, linkRead,
+  house: HOUSE, sg: SG, houseHide, houseAppear, startEnterHouse, setupReturn, resumeFromHouse, sgEquip, sgDiscard,
   loot: LOOT, lootPlace, lootSettle, rocketDiscard, equipStreetRockets, streetRocket, allyWep, squadW,
   arm(k, wr, wl) { const a = ALLIES[k]; if (wr) a.wr = wr; if (wl) a.wl = wl; return a; },
   spawn(n, kind = 0) { for (let i = 0; i < n; i++) spawnOne(kind); },

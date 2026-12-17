@@ -8,6 +8,7 @@
 <meta name="theme-color" content="#ffffff">
 <link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2064%2064%27%3E%3Ccircle%20cx%3D%2732%27%20cy%3D%2734%27%20r%3D%2727%27%20fill%3D%27%23ffdcc6%27%20stroke%3D%27%231f1a24%27%20stroke-width%3D%273%27/%3E%3Cpath%20d%3D%27M6%2030C6%2012%2020%205%2033%205s26%208%2025%2025c-6-9-16-12-27-12S12%2021%206%2030z%27%20fill%3D%27%231c1519%27/%3E%3Cellipse%20cx%3D%2722%27%20cy%3D%2735%27%20rx%3D%277%27%20ry%3D%278.5%27%20fill%3D%27%233a1f12%27/%3E%3Cellipse%20cx%3D%2742%27%20cy%3D%2735%27%20rx%3D%277%27%20ry%3D%278.5%27%20fill%3D%27%233a1f12%27/%3E%3Ccircle%20cx%3D%2719.5%27%20cy%3D%2731.5%27%20r%3D%273%27%20fill%3D%27%23fff%27/%3E%3Ccircle%20cx%3D%2739.5%27%20cy%3D%2731.5%27%20r%3D%273%27%20fill%3D%27%23fff%27/%3E%3Cpath%20d%3D%27M26%2047q6%205%2012%200%27%20fill%3D%27none%27%20stroke%3D%27%238c3a3a%27%20stroke-width%3D%272.6%27%20stroke-linecap%3D%27round%27/%3E%3C/svg%3E">
 <title>친구하자드 — 찜질방</title>
+<script src="./stage-link.js" data-room="jjimjil"></script>
 <script src="./lang.js"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -242,7 +243,7 @@ body:not(.touch) #touchUI { display: none; }
     <button class="inkbtn" id="again" type="button" data-fh-copy="다시하기">다시하기</button>
   </section>
 
-  <section id="title">
+  <section id="title" hidden>
     <label class="fh-language">
       <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="12" r="9"/><ellipse cx="12" cy="12" rx="4" ry="9"/><path d="M3 12h18"/></svg>
       <select id="fh-language" aria-label="언어" data-fh-aria="언어">
@@ -259,18 +260,14 @@ body:not(.touch) #touchUI { display: none; }
     <div id="loading" data-fh-copy="불러오는 중">불러오는 중</div>
   </section>
 
-  <div id="fade"></div>
-  <section id="gate" hidden>
+  <div id="fade" style="opacity:1;visibility:visible"></div>
+  <section id="gate">
     <div class="gbox">
       <p id="gateTap" data-fh-copy="불러오는 중">불러오는 중</p>
       <div class="keys deskkeys"><span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> <span data-fh-copy="이동">이동</span></span><span><kbd data-fh-copy="마우스">마우스</kbd> <span data-fh-copy="둘러보기">둘러보기</span></span><span><kbd data-fh-copy="클릭">클릭</kbd> <span data-fh-copy="쏘기">쏘기</span></span><span><kbd>Shift</kbd> <span data-fh-copy="달리기">달리기</span></span><span><kbd>R</kbd> <span data-fh-copy="재장전">재장전</span></span><span><kbd>Q</kbd> <span data-fh-copy="무기 바꾸기">무기 바꾸기</span></span></div>
       <div class="keys touchkeys"><span class="porthint" data-fh-copy="가로로 들면 더 넓게 보입니다">가로로 들면 더 넓게 보입니다</span><span data-fh-copy="왼쪽 엄지 · 이동 (끝까지 밀면 달리기)">왼쪽 엄지 · 이동 (끝까지 밀면 달리기)</span><span data-fh-copy="오른쪽 엄지 · 둘러보기">오른쪽 엄지 · 둘러보기</span><span data-fh-copy="버튼 · 쏘기 · 뒤돌기">버튼 · 쏘기 · 뒤돌기</span></div>
     </div>
   </section>
-  <script>
-    // 밖(원래 게임)에서 들어왔으면 시작 화면 대신 계단 밑 유리문 앞에서 시작
-    (function () { try { var v = JSON.parse(sessionStorage.getItem('fh_link') || 'null'); if (!v) { var m = location.hash.match(/[#&]s=([^&]+)/); if (m) v = JSON.parse(decodeURIComponent(m[1])); } if (v && v.v === 1 && v.dir === 'in' && v.to === 'jjimjil' && Date.now() - (v.at || 0) < 6 * 3600e3) { document.getElementById('title').hidden = true; document.getElementById('gate').hidden = false; var f = document.getElementById('fade'); f.style.opacity = 1; f.style.visibility = 'visible'; } } catch (e) {} })();
-  </script>
   <button id="mute" class="iconbtn" type="button" aria-label="소리 끄기" data-fh-aria="소리 끄기">
     <svg class="on" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z" fill="#1f1a24"/><path d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="#1f1a24" stroke-width="2" stroke-linecap="round"/></svg>
     <svg class="off" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z" fill="#1f1a24"/><path d="M16.5 9.5l5 5m0-5l-5 5" stroke="#1f1a24" stroke-width="2" stroke-linecap="round"/></svg>
@@ -287,6 +284,7 @@ body:not(.touch) #touchUI { display: none; }
 import { bindRoomTouch } from './room-touch.js';
 import { rocketWarheadGeo, buildRocketModel } from './rocket-model.js';
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js';
+if (FHStage.entry) {
 window.__fhReady = true;
 
 // ───────────────────────── 기본 도구 ─────────────────────────
@@ -313,24 +311,9 @@ let IS_TOUCH = !!(window.matchMedia && window.matchMedia('(pointer: coarse)').ma
 if (QS.has('desk')) IS_TOUCH = false;
 if (QS.has('touch')) IS_TOUCH = true;
 document.body.classList.toggle('touch', IS_TOUCH);
-// 밖(원래 게임, index.html)과 오가며 넘겨받는 판 상태. 같은 탭 안에서만 쓰고, 막힌 브라우저는 주소 뒤에 붙여 넘긴다.
-const LINK_KEY = 'fh_link';
-function linkRead() {
-  let v = null;
-  try { v = JSON.parse(sessionStorage.getItem(LINK_KEY) || 'null'); } catch (e) { v = null; }
-  if (!v) { const m = location.hash.match(/[#&]s=([^&]+)/); if (m) { try { v = JSON.parse(decodeURIComponent(m[1])); } catch (e) { v = null; } } }
-  return v && v.v === 1 && Date.now() - (v.at || 0) < 6 * 3600e3 ? v : null;
-}
-function linkWrite(o) {
-  const v = Object.assign({ v: 1, at: Date.now() }, o);
-  try { sessionStorage.setItem(LINK_KEY, JSON.stringify(v)); return ''; } catch (e) { return '#s=' + encodeURIComponent(JSON.stringify(v)); }
-}
-function linkClear() { try { sessionStorage.removeItem(LINK_KEY); } catch (e) { /* 무시 */ } if (location.hash) history.replaceState(null, '', location.pathname + location.search); }
-// 밖에서 들어온 판이면 그 판의 거절 횟수를 이어서 센다
-const LINK = (() => { const l = linkRead(); return l && l.dir === 'in' && l.to === 'jjimjil' ? l : null; })();
-const LINK_KILLS = LINK ? Math.max(0, LINK.kills | 0) : 0;
-// 다시하기·처음부터: 원래 게임의 시작 화면으로
-function goMainTitle() { linkClear(); location.replace('./' + location.search); }
+const LINK = FHStage.entry;
+const LINK_KILLS = Math.max(0, LINK.kills | 0);
+function goMainTitle() { location.replace('./' + location.search); }
 
 // ───────────────────────── 렌더러 / 장면 ─────────────────────────
 const canvas = $('c');
@@ -5761,17 +5744,17 @@ function exitTick(dt) {
   }
   if (G.state === 'exit') {
     G.exitT += dt;
-    if (G.exitT > 0.35 && !G.ending) { G.ending = true; fadeTo('#ffffff', 0.9, LINK ? goOutside : showResult); }
+    if (G.exitT > 0.35 && !G.ending) { G.ending = true; fadeTo('#ffffff', 0.9, goOutside); }
   }
 }
 // 밖으로: 하얗게 된 채로 원래 게임으로 돌아가 그 자리에서 이어진다
 function goOutside() {
   G.state = 'leaving';
   const rockets = WEP.hasRocket ? WEP.rocket.mag + WEP.rocket.res : 0;
-  const hash = linkWrite({ dir: 'out', from: 'jjimjil', kills: LINK_KILLS + G.kills, rockets, main: LINK.main || {} });
+  FHStage.send({ dir: 'out', from: 'jjimjil', kills: LINK_KILLS + G.kills, rockets, main: LINK.main || {} });
   stopAllVoices(); humStop(); sfxDragAllStop(); ambStop();
   if (document.pointerLockElement) document.exitPointerLock();
-  location.replace('./' + location.search + hash);
+  location.replace('./' + location.search);
 }
 
 // ── 화면 위 글자 ──
@@ -6224,7 +6207,7 @@ canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); }, fals
 canvas.addEventListener('webglcontextrestored', () => { LF.tex.needsUpdate = true; TINT.tex.needsUpdate = true; for (const s of SIGN_TEX) s.t.needsUpdate = true; for (const t of Object.values(TEX)) if (t && t.isTexture) t.needsUpdate = true; lfFlush(); }, false);
 $('resume').addEventListener('click', resumePlay);
 $('pauseBtn').addEventListener('click', () => { if (G.state === 'play') setPaused(true); });
-$('restart').addEventListener('click', () => { if (LINK) { goMainTitle(); return; } setPaused(false); requestLock(); startGame(); });
+$('restart').addEventListener('click', goMainTitle);
 const sensEl = $('sens'), sensVal = $('sensVal');
 sensEl.value = SENS; sensVal.textContent = SENS.toFixed(2);
 sensEl.addEventListener('input', () => { SENS = +sensEl.value; sensVal.textContent = SENS.toFixed(2); store.set('fh_room_sens', SENS); });
@@ -6304,8 +6287,7 @@ for (const [id, fn] of [['reload', () => startReload()], ['swap', () => switchWe
 }
 $('mute').addEventListener('click', () => setMuted(!MUTED));
 $('mute').classList.toggle('muted', MUTED);
-$('start').addEventListener('click', () => { requestLock(); startGame(); });
-$('again').addEventListener('click', () => { if (LINK) { goMainTitle(); return; } requestLock(); startGame(); });
+$('again').addEventListener('click', goMainTitle);
 // 현관 앞: 아무 데나 누르면 (손가락은 뗄 때 눌린 걸로 쳐야 휴대폰 소리가 켜진다)
 $('gate').addEventListener('click', (e) => { e.preventDefault(); gateOpen(); });
 // 화면을 돌리면 잡고 있던 손가락은 놓은 걸로 (스틱이 엉뚱한 자리에 남지 않게)
@@ -6387,9 +6369,7 @@ try {
   Promise.all(loads).then(() => redrawSigns()).catch(() => {});
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => redrawSigns());
 }
-$('start').disabled = false;
-$('loading').hidden = true;
-if (LINK) gateShow();
+gateShow();
 requestAnimationFrame(frame);
 
 // 시험용 손잡이
@@ -6434,6 +6414,7 @@ window.__fh = {
   spawn(x, z, kind = 0, state = 'chase') { return newPerson(x, z, { kind, state, yaw: Math.atan2(PL.x - x, PL.z - z) }); },
 };
 
+}
 </script>
 </body>
 </html>
