@@ -339,6 +339,34 @@ body { font-family: var(--font-sans); word-break: keep-all; overflow-wrap: anywh
 @media (prefers-reduced-motion: reduce) {
   #hint .dot, #weapon.pulse, #weapon.knife.pulse { animation: none; }
 }
+@supports not (inset: 0) {
+  #c,
+  #ui,
+  #title,
+  #intro,
+  .certwrap,
+  #result,
+  #slam,
+  #flash,
+  #cutin,
+  #crack,
+  #bslam,
+  #hint .ring,
+  #bubbles,
+  #danger,
+  #linkFade {
+    top: 0; right: 0; bottom: 0; left: 0;
+  }
+  .cert::before {
+    top: 7px; right: 7px; bottom: 7px; left: 7px;
+  }
+  .stamp::before {
+    top: 4px; right: 4px; bottom: 4px; left: 4px;
+  }
+  #arrow.sauna::after {
+    top: 12px; right: 0; bottom: auto; left: 0;
+  }
+}
 </style>
 <link rel="stylesheet" href="./lang.css">
 </head>

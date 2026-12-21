@@ -201,6 +201,11 @@ body:not(.touch) #touchUI { display: none; }
 #mute.muted .on { display: none; }
 #mute.muted .off { display: block; }
 #err { position: absolute; inset: 0; z-index: 20; display: grid; place-items: center; padding: 24px; text-align: center; font-weight: 700; background: var(--paper); pointer-events: auto; }
+@supports not (inset: 0) {
+  #c, #ui, #title, #gate, #pause, #threat, #vig, #fade, #result, #err {
+    top: 0; right: 0; bottom: 0; left: 0;
+  }
+}
 </style>
 <link rel="stylesheet" href="./lang.css">
 </head>
