@@ -131,7 +131,7 @@ const FHLocale = (() => {
     "뒤돌기": ["Turn around", "振り向く", "转身", "轉身"],
     "가로로 들면 더 넓게 보입니다": ["Turn your device sideways for a wider view", "横向きにすると広く見渡せます", "横屏可扩大视野", "橫向握持可擴大視野"],
     "왼쪽 엄지 · 이동 (끝까지 밀면 달리기)": ["Left thumb to move. Push all the way to run.", "左手で移動。いっぱいに倒すと走ります", "左手移动，推到底可奔跑", "左手移動，推到底可奔跑"],
-    "오른쪽 엄지 · 둘러보기": ["Drag with your right thumb to look around", "右手でスワイプして視点移動", "右手滑动可转动视角", "右手滑動可轉動視角"],
+    "오른쪽 엄지 · 끌면 둘러보기, 사람을 톡 누르면 쏘기": ["Right thumb: drag to look, tap a person to shoot", "右手でスワイプして視点移動、人をタップで射撃", "右手滑动转动视角，点人射击", "右手滑動轉動視角，點人射擊"],
     "버튼 · 쏘기 · 뒤돌기": ["Tap the buttons to fire or turn around", "ボタンで射撃・振り向き", "点按钮可射击或转身", "點按按鈕可射擊或轉身"],
     "불러오는 중": ["Loading", "読み込み中", "加载中", "載入中"],
     "화면을 누르면 문을 엽니다": ["Tap to open the door", "タップしてドアを開ける", "轻触屏幕开门", "輕觸螢幕開門"],

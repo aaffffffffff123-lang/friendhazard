@@ -497,7 +497,7 @@ if (!window.CSS || !CSS.supports || !CSS.supports('touch-action', 'pan-x pan-y')
 <link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2064%2064%27%3E%3Ccircle%20cx%3D%2732%27%20cy%3D%2734%27%20r%3D%2727%27%20fill%3D%27%23ffdcc6%27%20stroke%3D%27%231f1a24%27%20stroke-width%3D%273%27/%3E%3Cpath%20d%3D%27M6%2030C6%2012%2020%205%2033%205s26%208%2025%2025c-6-9-16-12-27-12S12%2021%206%2030z%27%20fill%3D%27%231c1519%27/%3E%3Cellipse%20cx%3D%2722%27%20cy%3D%2735%27%20rx%3D%277%27%20ry%3D%278.5%27%20fill%3D%27%233a1f12%27/%3E%3Cellipse%20cx%3D%2742%27%20cy%3D%2735%27%20rx%3D%277%27%20ry%3D%278.5%27%20fill%3D%27%233a1f12%27/%3E%3Ccircle%20cx%3D%2719.5%27%20cy%3D%2731.5%27%20r%3D%273%27%20fill%3D%27%23fff%27/%3E%3Ccircle%20cx%3D%2739.5%27%20cy%3D%2731.5%27%20r%3D%273%27%20fill%3D%27%23fff%27/%3E%3Cpath%20d%3D%27M26%2047q6%205%2012%200%27%20fill%3D%27none%27%20stroke%3D%27%238c3a3a%27%20stroke-width%3D%272.6%27%20stroke-linecap%3D%27round%27/%3E%3C/svg%3E">
 <title>친구하자드 — 찜질방</title>
 <script src="./stage-link.js?sites=1" data-room="jjimjil"></script>
-<script src="./lang.js?v=sites1"></script>
+<script src="./lang.js?v=tap1"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Noto+Sans+KR:wght@500;700;900&display=swap">
@@ -584,6 +584,7 @@ body.touch #title .touchkeys, body.touch #gate .touchkeys { display: flex; }
 #xhair .l { right: var(--s); }
 #xhair .r { left: var(--s); }
 #xhair .d { width: 3px; height: 3px; left: -1.5px; top: -1.5px; border-radius: 50%; }
+#xhair.on i { background: #ff3b30; }
 #xhair.knife i { background: var(--knife); }
 #hitm { position: absolute; left: 50%; top: 50%; width: 0; height: 0; opacity: 0; }
 #hitm i { position: absolute; width: 11px; height: 2.5px; background: #fff; box-shadow: 0 0 0 1px rgba(31, 26, 36, 0.8); border-radius: 1px; }
@@ -749,7 +750,7 @@ body:not(.touch) #touchUI { display: none; }
     <div class="where" data-fh-copy="찜질방">찜질방</div>
     <button class="inkbtn" id="start" type="button" disabled data-fh-copy="시작">시작</button>
     <div class="keys deskkeys"><span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> <span data-fh-copy="이동">이동</span></span><span><kbd data-fh-copy="마우스">마우스</kbd> <span data-fh-copy="둘러보기">둘러보기</span></span><span><kbd data-fh-copy="클릭">클릭</kbd> <span data-fh-copy="쏘기">쏘기</span></span><span><kbd>Shift</kbd> <span data-fh-copy="달리기">달리기</span></span><span><kbd>R</kbd> <span data-fh-copy="재장전">재장전</span></span><span><kbd>Q</kbd> <span data-fh-copy="무기 바꾸기">무기 바꾸기</span></span></div>
-    <div class="keys touchkeys"><span class="porthint" data-fh-copy="가로로 들면 더 넓게 보입니다">가로로 들면 더 넓게 보입니다</span><span data-fh-copy="왼쪽 엄지 · 이동 (끝까지 밀면 달리기)">왼쪽 엄지 · 이동 (끝까지 밀면 달리기)</span><span data-fh-copy="오른쪽 엄지 · 둘러보기">오른쪽 엄지 · 둘러보기</span><span data-fh-copy="버튼 · 쏘기 · 뒤돌기">버튼 · 쏘기 · 뒤돌기</span></div>
+    <div class="keys touchkeys"><span class="porthint" data-fh-copy="가로로 들면 더 넓게 보입니다">가로로 들면 더 넓게 보입니다</span><span data-fh-copy="왼쪽 엄지 · 이동 (끝까지 밀면 달리기)">왼쪽 엄지 · 이동 (끝까지 밀면 달리기)</span><span data-fh-copy="오른쪽 엄지 · 끌면 둘러보기, 사람을 톡 누르면 쏘기">오른쪽 엄지 · 끌면 둘러보기, 사람을 톡 누르면 쏘기</span><span data-fh-copy="버튼 · 쏘기 · 뒤돌기">버튼 · 쏘기 · 뒤돌기</span></div>
     <div id="loading" data-fh-copy="불러오는 중">불러오는 중</div>
   </section>
 
@@ -758,7 +759,7 @@ body:not(.touch) #touchUI { display: none; }
     <div class="gbox">
       <p id="gateTap" data-fh-copy="불러오는 중">불러오는 중</p>
       <div class="keys deskkeys"><span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> <span data-fh-copy="이동">이동</span></span><span><kbd data-fh-copy="마우스">마우스</kbd> <span data-fh-copy="둘러보기">둘러보기</span></span><span><kbd data-fh-copy="클릭">클릭</kbd> <span data-fh-copy="쏘기">쏘기</span></span><span><kbd>Shift</kbd> <span data-fh-copy="달리기">달리기</span></span><span><kbd>R</kbd> <span data-fh-copy="재장전">재장전</span></span><span><kbd>Q</kbd> <span data-fh-copy="무기 바꾸기">무기 바꾸기</span></span></div>
-      <div class="keys touchkeys"><span class="porthint" data-fh-copy="가로로 들면 더 넓게 보입니다">가로로 들면 더 넓게 보입니다</span><span data-fh-copy="왼쪽 엄지 · 이동 (끝까지 밀면 달리기)">왼쪽 엄지 · 이동 (끝까지 밀면 달리기)</span><span data-fh-copy="오른쪽 엄지 · 둘러보기">오른쪽 엄지 · 둘러보기</span><span data-fh-copy="버튼 · 쏘기 · 뒤돌기">버튼 · 쏘기 · 뒤돌기</span></div>
+      <div class="keys touchkeys"><span class="porthint" data-fh-copy="가로로 들면 더 넓게 보입니다">가로로 들면 더 넓게 보입니다</span><span data-fh-copy="왼쪽 엄지 · 이동 (끝까지 밀면 달리기)">왼쪽 엄지 · 이동 (끝까지 밀면 달리기)</span><span data-fh-copy="오른쪽 엄지 · 끌면 둘러보기, 사람을 톡 누르면 쏘기">오른쪽 엄지 · 끌면 둘러보기, 사람을 톡 누르면 쏘기</span><span data-fh-copy="버튼 · 쏘기 · 뒤돌기">버튼 · 쏘기 · 뒤돌기</span></div>
     </div>
   </section>
   <button id="mute" class="iconbtn" type="button" aria-label="소리 끄기" data-fh-aria="소리 끄기">
@@ -774,7 +775,7 @@ body:not(.touch) #touchUI { display: none; }
   setTimeout(function () { if (!window.__fhReady) { var e = document.getElementById('err'); e.hidden = false; e.textContent = FHLocale.t('3D 화면을 불러오지 못했습니다. 인터넷 연결을 확인하고 새로고침해 주세요.'); } }, 15000);
 </script>
 <script type="module">
-import { bindRoomTouch } from './room-touch.js';
+import { bindRoomTouch, makeTapAim } from './room-touch.js?v=tap1';
 import { makeSfxBank, makeSweeper, recordLoop, glide, softCeiling, makeLagWatch } from './sfx-bank.js';
 import { glGuard } from './gl-guard.js';
 import { rocketWarheadGeo, buildRocketModel } from './rocket-model.js';
@@ -857,12 +858,12 @@ function onResize() {
 }
 window.addEventListener('resize', onResize);
 
-// 느린 휴대폰: 해상도를 조금씩 낮춘다
+// 느린 휴대폰: 해상도를 조금씩 낮춘다 (1초에 50장 밑으로 떨어지면 손가락을 늦게 따라와 조작이 무겁게 느껴진다)
 const PERF = { ema: 16, slowT: 0, fastT: 0 };
 function perfTick(rawDt) {
   PERF.ema = lerp(PERF.ema, rawDt * 1000, 0.05);
-  if (PERF.ema > 26) { PERF.slowT += rawDt; PERF.fastT = 0; } else if (PERF.ema < 14) { PERF.fastT += rawDt; PERF.slowT = 0; } else { PERF.slowT = Math.max(0, PERF.slowT - rawDt); PERF.fastT = 0; }
-  if (PERF.slowT > 2.5 && PR > 1) { PR = Math.max(1, PR - 0.25); PERF.slowT = 0; onResize(); }
+  if (PERF.ema > 20.5) { PERF.slowT += rawDt; PERF.fastT = 0; } else if (PERF.ema < 14) { PERF.fastT += rawDt; PERF.slowT = 0; } else { PERF.slowT = Math.max(0, PERF.slowT - rawDt); PERF.fastT = 0; }
+  if (PERF.slowT > 1.2 && PR > 1) { PR = Math.max(1, PR - 0.25); PERF.slowT = 0; onResize(); }
   if (PERF.fastT > 6 && PR < PR_MAX) { PR = Math.min(PR_MAX, PR + 0.25); PERF.fastT = 0; onResize(); }
 }
 
@@ -3999,10 +4000,15 @@ function buildLevel() {
 function buildAmmo() {
   const ammoMat = [envMat({ map: TEX.ammo, kind: 3, dirt: 0 }), envMat({ map: TEX.ammo, kind: 3, dirt: 0 }), envMat({ color: 0x3f6b3c, kind: 3, dirt: 0 }), envMat({ color: 0x2c4a2a, kind: 3, dirt: 0 }), envMat({ map: TEX.ammo, kind: 3, dirt: 0 }), envMat({ map: TEX.ammo, kind: 3, dirt: 0 })];
   const ammoGeo = new THREE.BoxGeometry(0.34, 0.17, 0.22);
-  for (const [x, y, z, n] of [[10.2, 0.47, 28.7, 18], [9.35, 0.43, 18.6, 18], [15.4, 0, 0.6, 18], [27.9, 0, 0.6, 18], [25.0, 1.05, 19.62, 18], [13.5, 0, 14.6, 18], [19.6, 0, 0.6, 18], [3.9, 0, 11.4, 18]]) {
+  for (const [x, y, z, n] of [[10.2, 0.47, 28.7, 18], [9.35, 0.43, 18.6, 18], [15.4, 0, 0.6, 18], [27.9, 0, 0.6, 18], [25.0, 1.05, 19.62, 18], [13.5, 0, 14.6, 18], [19.6, 0, 0.6, 18], [3.9, 0, 11.4, 18], [25.9, 0, 10.9, 18], [35.3, 0, 9.2, 18]]) {
     const m = new THREE.Mesh(ammoGeo, ammoMat);
     m.position.set(x, y + 0.085, z); m.rotation.y = rand(0, TAU); LEVEL.group.add(m);
     LEVEL.ammo.push({ m, x, z, y, taken: false, n });
+  }
+  // 총알이 바닥났을 때 쓰러진 사람이 떨어뜨릴 것 (돌려쓴다)
+  for (let k = 0; k < 3; k++) {
+    const m = new THREE.Mesh(ammoGeo, ammoMat); m.visible = false; LEVEL.group.add(m);
+    LEVEL.ammo.push({ m, x: 0, z: 0, y: 0, taken: true, n: 18, drop: true });
   }
 }
 // ── 충돌 격자 ──
@@ -4809,10 +4815,10 @@ function flushCrowd() {
 // ───────────────────────── 나 ─────────────────────────
 const EYE = 1.36;
 const START = { x: 7.5, z: 28.05, yaw: 0 };
-const PL = { x: START.x, z: START.z, y: 0, eye: EYE, yaw: 0, pitch: 0, vx: 0, vz: 0, r: 0.27, stepAcc: 0, bob: 0, bobAmt: 0, kick: 0, kickYaw: 0, shake: 0, clingers: [], pressure: 0, lastYaw: 0, lastPitch: 0, run: 0, running: false, runBlock: 0, crouch: 0, room: null };
-const INPUT = { mx: 0, mz: 0, keys: { x: 0, z: 0 }, stick: { x: 0, z: 0 }, fire: false, trigger: false, run: false, stickRun: false };
+const PL = { x: START.x, z: START.z, y: 0, eye: EYE, yaw: 0, pitch: 0, vx: 0, vz: 0, r: 0.27, stepAcc: 0, bob: 0, bobAmt: 0, kick: 0, kickYaw: 0, shake: 0, clingers: [], pressure: 0, grace: 0, lastYaw: 0, lastPitch: 0, run: 0, running: false, runBlock: 0, crouch: 0, room: null };
+const INPUT = { mx: 0, mz: 0, keys: { x: 0, z: 0 }, stick: { x: 0, z: 0 }, fire: false, trigger: false, tapFire: false, lookIdle: 0, run: false, stickRun: false };
 function playerReset() {
-  Object.assign(PL, { x: START.x, z: START.z, y: 0, yaw: START.yaw, pitch: -0.04, vx: 0, vz: 0, stepAcc: 0, bob: 0, bobAmt: 0, kick: 0, kickYaw: 0, shake: 0, pressure: 0, run: 0, running: false, runBlock: 0, crouch: 0 });
+  Object.assign(PL, { x: START.x, z: START.z, y: 0, yaw: START.yaw, pitch: -0.04, vx: 0, vz: 0, stepAcc: 0, bob: 0, bobAmt: 0, kick: 0, kickYaw: 0, shake: 0, pressure: 0, grace: 0, run: 0, running: false, runBlock: 0, crouch: 0 });
   PL.clingers.length = 0;
   PL.eye = PL.y + EYE;
   PL.room = roomAt(PL.x, PL.z);
@@ -5094,7 +5100,7 @@ function weaponTick(dt) {
   if (WEP.stabT > 0) WEP.stabT -= dt;
   // 쏘기 (달리다 누른 한 발은 총을 들자마자 나간다)
   WEP.fireQ -= dt;
-  const want = INPUT.trigger || INPUT.fire || WEP.fireQ > 0;
+  const want = INPUT.trigger || INPUT.fire || INPUT.tapFire || WEP.fireQ > 0;
   if (INPUT.fire) WEP.holdT += dt; else WEP.holdT = 0;
   if (want && G.state === 'play') tryFire();
   INPUT.trigger = false;
@@ -5111,7 +5117,7 @@ function tryFire() {
       if (INPUT.trigger && ps.cd <= 0.1) WEP.fireQ = 0.16;
       return;
     }
-    let h = ps.hand;
+    let h = TAP.on ? (TAP.x > VW / 2 ? 0 : 1) : ps.hand;   // 톡 누른 자리에서 가까운 쪽 총
     if (ps.mag[h] <= 0) h = 1 - h;
     if (ps.mag[h] <= 0) {
       if (ps.res > 0) { startReload(); return; }
@@ -5161,23 +5167,26 @@ function rayCapsule(ro, rd, pa, pb, r) {
   return -1;
 }
 const HIT = { p: null, t: 0, part: '' };
+// 휴대폰: 손가락으로 겨누기 어려운 만큼 맞는 자리를 넓힌다 (조준은 그대로 직접 한다)
+function aimPad(dist) { return IS_TOUCH ? Math.min(0.24, 0.03 + dist * 0.024) : 0; }
 function rayPeople(o, d, maxT) {
   HIT.p = null; HIT.t = maxT; HIT.part = '';
   for (const p of live) {
     if (p.state === 'dying') continue;
     const dx = p.x - o.x, dz = p.z - o.z;
     if (dx * d.x + dz * d.z < -1) continue;
-    let t = raySphere(o, d, p.hc, C.HEAD_R * 0.98);
+    const pad = aimPad(Math.hypot(dx, dz));
+    let t = raySphere(o, d, p.hc, C.HEAD_R * 0.98 + pad * 0.6);
     if (t > 0 && t < HIT.t) { HIT.t = t; HIT.p = p; HIT.part = 'head'; }
-    t = rayCapsule(o, d, p.ta, p.tb, 0.22);
+    t = rayCapsule(o, d, p.ta, p.tb, 0.22 + pad);
     if (t > 0 && t < HIT.t) { HIT.t = t; HIT.p = p; HIT.part = 'body'; }
-    t = rayCapsule(o, d, p.la, p.lb, 0.15);
+    t = rayCapsule(o, d, p.la, p.lb, 0.15 + pad);
     if (t > 0 && t < HIT.t) { HIT.t = t; HIT.p = p; HIT.part = 'legs'; }
   }
   return HIT;
 }
 function aimRay(spread) {
-  camera.getWorldDirection(_fw);
+  if (TAP.on) TAP.dir(_fw); else camera.getWorldDirection(_fw);   // 휴대폰에서 톡 누른 자리 / 화면 가운데
   _rt.set(1, 0, 0).applyQuaternion(camera.quaternion); _upv.set(0, 1, 0).applyQuaternion(camera.quaternion);
   const a = rand(0, TAU), r = Math.sqrt(Math.random()) * spread;
   _rd.copy(_fw).addScaledVector(_rt, Math.cos(a) * r).addScaledVector(_upv, Math.sin(a) * r).normalize();
@@ -5211,12 +5220,13 @@ function shootPistol(h) {
   sfxPistol(h ? -0.25 : 0.25);
   PL.kick += 0.026; PL.kickYaw += rand(-0.006, 0.006);
   const moving = Math.hypot(PL.vx, PL.vz) > 0.6;
-  aimRay(0.006 + WEP.bloom + (moving ? 0.012 : 0));
+  aimRay((0.006 + WEP.bloom + (moving ? 0.012 : 0)) * (TAP.on ? 0.4 : 1));
   WEP.bloom = Math.min(0.05, WEP.bloom + 0.014);
-  bulletHit(100, 38, 26, 1.1, 'pistol');
+  bulletHit(100, 50, 34, 1.1, 'pistol');
+  if (TAP.on) TAP.fired(_rd);
   muzzleLight(1.3);
   ejectShell(h ? -1 : 1);
-  noiseAlert(16);
+  noiseAlert(9);
 }
 // ── 로켓 ──
 const ROCKETS = [];
@@ -5237,6 +5247,7 @@ function shootRocket() {
   const T = Math.min(RAY.t, HIT.p ? HIT.t : 60);
   let dx = _ro.x + _rd.x * T - ox, dy = _ro.y + _rd.y * T - oy, dz = _ro.z + _rd.z * T - oz;
   const L = Math.hypot(dx, dy, dz) || 1; dx /= L; dy /= L; dz /= L;
+  if (TAP.on) TAP.fired(_rd);
   const m = new THREE.Group();
   const w = new THREE.Mesh(WARHEAD_G, rocketMat); m.add(w); w.add(new THREE.Mesh(WARHEAD_G, OUT_LIT));
   const tail = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.2, 10).rotateX(Math.PI / 2).translate(0, 0, 0.1), toonLit(0x3c4728)); m.add(tail);
@@ -5250,7 +5261,7 @@ function shootRocket() {
   muzzleLight(2.6);
   // 뒤로 뿜는 연기
   for (let k = 0; k < 7; k++) smokePuff(camera.position.x - _fw.x * rand(0.6, 1.4) + _rt.x * 0.15, camera.position.y - 0.1 + rand(-0.1, 0.2), camera.position.z - _fw.z * rand(0.6, 1.4) + _rt.z * 0.15, rand(0.3, 0.6), 0x9a948c, rand(1.2, 2), -_fw.x * rand(0.5, 1.5), rand(0.1, 0.4), -_fw.z * rand(0.5, 1.5));
-  noiseAlert(24);
+  noiseAlert(14);
 }
 function rocketTick(dt) {
   for (let i = ROCKETS.length - 1; i >= 0; i--) {
@@ -5318,7 +5329,7 @@ function explode(x, y, z, surf) {
     } else hurtPerson(p, 120 * (1 - (d - BLAST_KILL) / (BLAST_HURT - BLAST_KILL)) + 20, 'body', ux, uz, tx, ty, tz, 3.0, 'blast');
   }
   if (kills) hitMarker(true);
-  noiseAlert(30);
+  noiseAlert(18);
 }
 // 불덩이와 연기 (스프라이트 묶음)
 const FX = { fire: [], smoke: [] };
@@ -5371,7 +5382,7 @@ function stab() {
   WEP.stabT = 0.3; WEP.stabCD = 0.3;
   VM.knife.visible = true; VM.arms[0].gun.visible = false;
   sfxSwing(0.8);
-  camera.getWorldDirection(_fw);
+  if (TAP.on) TAP.ray(TAP.x, TAP.y, _fw); else camera.getWorldDirection(_fw);
   let best = null, bd = 9;
   for (const p of PL.clingers) {
     const dx = p.x - PL.x, dz = p.z - PL.z, L = Math.hypot(dx, dz) || 1;
@@ -5543,7 +5554,7 @@ function panOf(x, z) {
 }
 
 // ── 손 움직임 ──
-const VMS = { swayX: 0, swayY: 0, t: 0, lower: 0, sgRel: 0 };
+const VMS = { swayX: 0, swayY: 0, aimX: 0, aimY: 0, t: 0, lower: 0, sgRel: 0 };
 function vmUpdate(dt) {
   VMS.t += dt;
   const dyaw = wrapAngle(PL.yaw - PL.lastYaw), dpitch = PL.pitch - PL.lastPitch;
@@ -5558,7 +5569,8 @@ function vmUpdate(dt) {
   VMS.lower = approach(VMS.lower, lower, 18, dt);
   const L = VM_LAYOUT;
   VM.root.position.set(bx + VMS.swayX, by + VMS.swayY - VMS.lower * 0.32, 0);
-  VM.root.rotation.set(VMS.swayY * 1.5, VMS.swayX * 2.0, 0);
+  VMS.aimX = approach(VMS.aimX, TAP.gunY, TAP.gunY ? 34 : 9, dt); VMS.aimY = approach(VMS.aimY, TAP.gunP, TAP.gunP ? 34 : 9, dt);   // 톡 누른 쪽으로 총을 돌린다
+  VM.root.rotation.set(VMS.swayY * 1.5 + VMS.aimY, VMS.swayX * 2.0 + VMS.aimX, 0);
   if (WEP.cur === 'pistol' || (WEP.switchT > 0.21 && WEP.cur === 'pistol')) {
     const ps = WEP.pistol;
     const rk = ps.reloadT > 0 ? 1 - ps.reloadT / ps.dur : -1;
@@ -5640,7 +5652,7 @@ function dropMags() {
 }
 // ───────────────────────── 게임 상태 ─────────────────────────
 // phase: start(사물함 아직) → locked(잠긴 걸 봄) → key(열쇠 뺌, 수면실 불 켜짐) → rocket(로켓런처)
-const G = { state: 'title', t: 0, playT: 0, kills: 0, phase: 'start', event: false, eventT: 0, revealT: -1, spawnAcc: 0, overT: 0, exitT: 0, obj: '', heartT: 0, chorusT: 0, navT: 0, frame: 0 };
+const G = { state: 'title', t: 0, playT: 0, kills: 0, phase: 'start', event: false, eventT: 0, revealT: -1, spawnAcc: 0, overT: 0, exitT: 0, obj: '', heartT: 0, chorusT: 0, navT: 0, frame: 0, ease: 0.4 };
 const MAX_EXTRA = 13;
 // 게임 시간 기준 예약 (멈춤 동안에는 안 흐름)
 const LATER = [];
@@ -5665,14 +5677,32 @@ function rise(p) {
   if (p.idle === 3) sfxChair(panOf(p.x, p.z), clamp(1.2 - Math.hypot(p.x - PL.x, p.z - PL.z) * 0.08, 0.25, 1));
 }
 function noiseAlert(radius) {
+  const dark = inDark();
   for (const p of live) {
-    if (p.state !== 'idle') continue;
+    if (p.state !== 'idle' || (dark && !p.sleeper)) continue;
     const k = navIdx(p.x, p.z), d = k >= 0 ? NAV.dist[k] : -1;
     const m = d >= 0 ? d * 0.25 : Math.hypot(p.x - PL.x, p.z - PL.z) * 1.6;
     if (m < radius) notice(p, rand(0.15, 0.5));
   }
 }
+// 붙잡힌 정도: 발목은 몸에 매달린 것보다 가볍게 친다
+function clingWeight() { let w = 0; for (const q of PL.clingers) w += q.kind === 2 ? 0.6 : 1; return w; }
+// 마지막 한 명까지 떼어 내면 둘레 사람들을 밀쳐 내고 잠깐은 다시 안 붙잡힌다 (떼자마자 또 붙잡히기만 되풀이하지 않게)
+// 칼질하는 동안에도 새로 붙지 못한다: 부지런히 찌르면 몇이 매달렸든 반드시 풀려난다
+const GRACE = 0.8, STAB_GRACE = 0.5;
+function breakFree() {
+  PL.grace = GRACE;
+  for (const q of live) {
+    if (q.state !== 'chase') continue;
+    const dx = q.x - PL.x, dz = q.z - PL.z, d = Math.hypot(dx, dz) || 0.01;
+    if (d > 1.7) continue;
+    q.stagger = Math.max(q.stagger, 0.5);
+    if (q.kind === 2) { q.spd = 0; q.flinch = 1; } else { q.kbx += dx / d * 3.4; q.kbz += dz / d * 3.4; }
+  }
+}
 function tryCling(p) {
+  if (PL.grace > 0) return false;
+  if (p.kind === 2) { let n = 0; for (const q of PL.clingers) if (q.kind === 2) n++; if (n >= 2) return false; }   // 발목은 두 개뿐
   const a = Math.atan2(p.x - PL.x, p.z - PL.z);
   let k0 = Math.round(a / (TAU / 8)); k0 = ((k0 % 8) + 8) % 8;
   const used = new Set(PL.clingers.map((q) => q.slot));
@@ -5751,10 +5781,26 @@ function killPerson(p, how, dx, dz, power, bd = 1.5) {
     if (p.kind === 2) sfxDragStop(p);
   } else if (p.kind === 2) { p.fallT = 0.22; p.fly = 0; p.kbx *= 0.15; p.kbz *= 0.15; sfxDragStop(p); }
   if (p.phoneFix) { p.phoneFix.mode = 'off'; p.phoneFix = null; }
-  if (p.keyBand) { p.keyBand = false; }
   if (p.vo) { p.vo.stop(0.03); p.vo = null; }
   setFace(p, 3);
   G.kills++;
+  if (how === 'stab' && G.state === 'play') {
+    PL.grace = Math.max(PL.grace, STAB_GRACE);
+    if (!PL.clingers.length) breakFree();
+  }
+  if (G.state === 'play') dropAmmo(p);
+}
+// 총알이 바닥나 가면 쓰러진 사람이 탄약을 떨어뜨린다 (칼만 들고 남은 길을 가게 되는 일이 없게)
+const DROP = { t: 0 };
+function dropAmmo(p) {
+  if (G.t < DROP.t || pistolLoaded() + WEP.pistol.res > 12) return;
+  if (LEVEL.ammo.some((a) => !a.taken && Math.hypot(a.x - PL.x, a.z - PL.z) < 5)) return;
+  const a = LEVEL.ammo.find((q) => q.drop && q.taken) || LEVEL.ammo.find((q) => q.drop), k = navNearestFree(navIdx(p.x, p.z));
+  if (!a || !navFree(k)) return;
+  DROP.t = G.t + 7;
+  a.x = NAV.x0 + (k % NAV.nx + 0.5) * NAV.cs; a.z = NAV.z0 + (((k / NAV.nx) | 0) + 0.5) * NAV.cs;
+  a.m.position.set(a.x, floorAt(a.x, a.z) + 0.085, a.z); a.m.rotation.y = rand(0, TAU);
+  a.taken = false; a.m.visible = true;
 }
 // 화면 안에 보이는지 (누운 사람은 쳐다보면 느려진다)
 const VIEW = { fx: 0, fz: -1, cosHalf: 0.6 };
@@ -5792,6 +5838,11 @@ function lieTick(p, dt, d, dx, dz) {
     } else p.look = approach(p.look, p.watch ? 1 : 0, p.watch ? 2.2 : 0.8, dt);
     return;
   }
+  // 무기력해서 오래는 못 쫓는다: 멀어지고 안 보이면 포기하고 그 자리에 도로 눕는다
+  if (p.horde && G.revealT > 4 && !p.los) {
+    const k = navIdx(p.x, p.z);
+    if (k >= 0 && NAV.dist[k] * 0.25 > 8.5 && (p.tired = (p.tired || 0) + dt) > 1.5) { p.state = 'idle'; p.spd = 0; p.look = 0; p.noticeT = -1; p.wake = 0; sfxDragStop(p); return; }
+  } else p.tired = 0;
   // 누운 채로 미끄러져 온다: 쳐다보고 있으면 아주 느리게, 안 보면 빨라진다. 팔다리는 그대로.
   p.losT -= dt;
   if (p.losT <= 0) { p.losT = rand(0.12, 0.2); p.los = d < 16 && losClear(p.hc.x, p.hc.y + 0.12, p.hc.z, PL.x, PL.eye - 0.2, PL.z); }
@@ -5832,14 +5883,30 @@ function lieTick(p, dt, d, dx, dz) {
   // 발끝이 내 발밑을 지나 몸이 반쯤 들어오면 다리를 붙잡는다
   if (Math.hypot(PL.x - p.x, PL.z - p.z) < 0.55 && p.stagger <= 0 && G.state === 'play') tryCling(p);
 }
+// 불이 켜지기 전 어두운 수면실 안: 광장에서 따라오던 사람들은 나를 놓치고, 안 보이는 데서 있던 자리로 돌아간다.
+// (줄줄이 따라 들어오면 하나뿐인 문과 좁은 통로가 막혀, 불이 켜진 뒤 빠져나갈 길이 없다)
+function inDark() { return G.revealT < 0 && (G.phase === 'start' || G.phase === 'locked') && PL.room === ROOM.sleep && PL.x > 29; }
+function loseTrack(p, d) {
+  if (p.sleeper || !p.home || roomAt(p.x, p.z) === ROOM.sleep || d < 2.5) return false;
+  const h = p.home;
+  // 문 너머로 보이는 동안은 멈춰 서서 바라보기만 한다 (눈앞에서 사라지거나 나타나지 않게)
+  if (losClear(PL.x, PL.eye, PL.z, p.hc.x, p.hc.y, p.hc.z) || losClear(PL.x, PL.eye, PL.z, h.x, 0.6, h.z)) { p.spd = 0; p.reach = approach(p.reach, 0, 3, 1 / 60); return true; }
+  p.x = h.x; p.z = h.z; p.yaw = h.yaw; p.state = 'idle'; p.noticeT = -1; p.rise = 0; p.look = 0; p.reach = 0; p.spd = p.stagger = p.kbx = p.kbz = p.dirx = p.dirz = 0; p.duck = 0;
+  if (p.vo) { p.vo.stop(0.05); p.vo = null; }
+  computePose(p, 0, p.pose); p.tgt.set(p.pose); writeCrowdInstance(p);
+  return true;
+}
 function crowdTick(dt) {
+  const dark = inDark();
   G.navT -= dt;
   if (G.navT <= 0) { G.navT = 0.1; navBFS(PL.x, PL.z); }
   viewUpdate();
   for (let a = live.length - 1; a >= 0; a--) {
     const p = live[a];
     const dx = PL.x - p.x, dz = PL.z - p.z, d = Math.hypot(dx, dz) || 0.001;
-    if (p.kind === 2 && (p.state === 'idle' || p.state === 'chase')) lieTick(p, dt, d, dx, dz);
+    if (dark && p.state === 'chase' && loseTrack(p, d)) { /* 놓침 */ }
+    else if (dark && p.state === 'idle' && !p.sleeper) { /* 어두워서 못 본다 */ }
+    else if (p.kind === 2 && (p.state === 'idle' || p.state === 'chase')) lieTick(p, dt, d, dx, dz);
     else if (p.state === 'idle') {
       p.losT -= dt;
       if (p.losT <= 0 && p.noticeT < 0) {
@@ -5884,7 +5951,7 @@ function crowdTick(dt) {
       p.yaw = angleTo(p.yaw, face, p.kind ? 9 : 6, dt);
       p.phase += p.spd * dt * (p.kind ? 3.0 : 4.4);
       p.reach = approach(p.reach, d < 3.4 ? 1 : 0, 4, dt);
-      if (d < 0.98 && p.stagger <= 0 && G.state === 'play') tryCling(p);
+      if (d < 0.98 && p.stagger <= 0 && G.state === 'play' && !tryCling(p) && PL.grace > 0) { p.spd = 0; if (d < 0.9) { p.x -= dx / d * (0.9 - d); p.z -= dz / d * (0.9 - d); } }
     } else if (p.state === 'cling') {
       p.clingT += dt;
       const tx = PL.x + Math.sin(p.ca) * p.cr, tz = PL.z + Math.cos(p.ca) * p.cr;
@@ -6091,6 +6158,7 @@ function spawnLurkers() {
     if (p.sleeper && SLEEP_CULL.i0 < 0) SLEEP_CULL.i0 = p.i;
     if (p.kind === 2 && !p.sleeper) { p.skew = 0; }
     if (p.keyBand) { LEVEL.keyP = p; KEYBAND.g.visible = true; }
+    p.home = L;
     computePose(p, 0, p.pose); p.tgt.set(p.pose); writeCrowdInstance(p);
   }
   flushCrowd();
@@ -6108,7 +6176,7 @@ function spawnHidden() {
     if (dm < 9 || dm > 26) continue;
     if (losClear(PL.x, PL.eye, PL.z, x, 1.2, z)) continue;
     const lie = Math.random() < 0.14;
-    const runner = !lie && Math.random() < (WEP.hasRocket ? 0.4 : 0.28);
+    const runner = !lie && Math.random() < (WEP.hasRocket ? 0.4 : 0.28) * (1 - 0.6 * G.ease);
     const p = lie ? newPerson(x, z, { state: 'chase', kind: 2, yaw: Math.atan2(PL.x - x, PL.z - z) + rand(-0.8, 0.8), speed: rand(1.4, 1.8) })
       : newPerson(x, z, { state: 'chase', kind: runner ? 1 : 0, yaw: Math.atan2(PL.x - x, PL.z - z), fast: 1.2 });
     if (p) { p.speakCD = rand(0.3, 2.5); return true; }
@@ -6135,7 +6203,7 @@ function tunnelBurst() {
 // 로켓런처를 집으면 광장 쪽에서 우르르 몰려오고, 나가는 길(로비)에는 사람들이 들어와 서 있다
 function surge() {
   let n = 0;
-  for (let tries = 0; tries < 40 && n < 4; tries++) {
+  for (let tries = 0; tries < 40 && n < Math.round(lerp(4, 2, G.ease)); tries++) {
     const x = rand(14.2, 17.5), z = rand(8.5, 15.5);
     const k = navIdx(x, z); if (k < 0 || !navFree(k)) continue;
     const p = newPerson(x, z, { state: 'chase', kind: Math.random() < 0.45 ? 1 : 0, yaw: -Math.PI / 2, fast: 1.25 });
@@ -6144,7 +6212,7 @@ function surge() {
   // 로비: 신발장과 카운터 사이에 모여 서서 탈의실 통로 쪽을 보고 있다 (나를 보면 달려든다)
   const pass = HOLE.men, px = (pass.s0 + pass.s1) / 2, pz = pass.w0;
   let m = 0;
-  for (let tries = 0; tries < 60 && m < 6; tries++) {
+  for (let tries = 0; tries < 60 && m < Math.round(lerp(6, 3, G.ease)); tries++) {
     const x = rand(5.6, 10.6), z = rand(25.0, 28.1);
     const k = navIdx(x, z); if (k < 0 || !navFree(k)) continue;
     let tight = false; for (const q of live) if (Math.hypot(q.x - x, q.z - z) < 0.75) { tight = true; break; }
@@ -6244,7 +6312,8 @@ function takeKey() {
 }
 // ── 수면실 불이 켜짐: 어둠 속 몇 명만 보이던 바닥이 사실 벽까지 빈틈없이 누운 사람이고, 다 이쪽을 보고 있다 ──
 function startReveal() {
-  G.event = true; G.eventT = 0; G.spawnAcc = -3.5;
+  G.event = true; G.eventT = 0; G.spawnAcc = -3.5; G.spawned = 0; G.far = G.near = Math.min(90, wayLeft());
+  G.ease = Math.max(G.ease, 0.3);   // 불이 켜진 직후에는 조금 느슨하게 시작한다
   later(0.34, () => {
     if (G.state !== 'play' && G.state !== 'over') return;
     G.revealT = 0;
@@ -6270,7 +6339,7 @@ function startReveal() {
     if (G.state !== 'play' && G.state !== 'over') return;
     for (const p of live) {
       if (p.state !== 'idle' || p.kind !== 2) continue;
-      if (p.sleeper) { p.state = 'chase'; p.spd = 0; p.rampT = rand(-0.15, 0.1); p.los = false; p.losT = rand(0, 0.2); p.speakCD = rand(0.4, 4); p.stare = false; }
+      if (p.sleeper) { p.state = 'chase'; p.spd = 0; p.rampT = rand(-0.15, 0.1) - clamp((36.6 - p.x) * 0.26, 0, 2.4); p.los = false; p.losT = rand(0, 0.2); p.speakCD = rand(0.4, 4); p.stare = false; }
     }
     const keys = [...F_KEYS_F, ...F_KEYS_M];
     for (let i = 0; i < 9; i++) {
@@ -6285,16 +6354,25 @@ function startReveal() {
     for (const p of live) if (p.state === 'idle' && p.kind === 2 && !p.sleeper) notice(p, rand(0.2, 2.4));
   });
 }
+// 나가기까지 남은 길 (m): 로켓런처를 챙기기 전에는 사물함을 거쳐 현관까지
+function wayLeft() {
+  const D = (x, z) => { const k = navNearestFree(navIdx(x, z)); return NAV.dist[k] >= 0 ? NAV.dist[k] * 0.25 : 1e9; };
+  const lk = LEVEL.locker;
+  return WEP.hasRocket ? D((HOLE.front.s0 + HOLE.front.s1) / 2, HOLE.front.w0 - 0.6) : D(lk.x, lk.z) + 13;
+}
 function eventTick(dt) {
   if (!G.event) return;
   G.eventT += dt;
   if (G.revealT >= 0) G.revealT += dt;
   if (G.state !== 'play') return;
   G.spawnAcc += dt;
-  const every = WEP.hasRocket ? 0.95 : 1.45;
-  if (G.spawnAcc > every && aliveExtra() < MAX_EXTRA && highA - freeA.length < MAXA - 6) {
+  // 시간이 아니라 나아간 만큼 나온다: 제자리에서 버티면 잦아들고, 나가는 길을 줄일수록 또 튀어나온다
+  G.near = Math.min(G.near, wayLeft());
+  const every = (WEP.hasRocket ? 1.05 : 1.6) + 0.9 * G.ease;
+  const quota = 2 + (G.far - G.near) * 0.42 + G.eventT * 0.18;
+  if (G.spawnAcc > every && G.spawned < quota && aliveExtra() < Math.round(lerp(MAX_EXTRA, 6, G.ease)) && highA - freeA.length < MAXA - 6) {
     G.spawnAcc = 0;
-    if (!(Math.random() < 0.3 && tunnelBurst())) spawnHidden();
+    if ((Math.random() < 0.3 && tunnelBurst()) || spawnHidden()) G.spawned++;
   }
   G.chorusT -= dt;
   if (G.chorusT <= 0 && G.eventT > 3) {
@@ -6322,10 +6400,15 @@ function doorsTick(dt) {
   if (LEVEL.bathGlow) LEVEL.bathGlow.material.opacity = 0.2 + 0.05 * Math.sin(G.t * 0.9) + 0.03 * Math.sin(G.t * 2.3);
 }
 // ── 붙잡힘 ──
+// 몰려오는 정도를 하는 만큼 맞춘다: 잘 버티면 처음 만든 그대로 몰려오고, 자꾸 붙잡혀 있으면 덜 몰려온다 (0 그대로 ~ 1 가장 느슨하게)
+const EASE0 = 0.4;
+function easeTick(dt) { G.ease = clamp(G.ease + dt * (PL.pressure > 0.1 ? PL.pressure * 0.5 : -0.02), 0, 1); }
 function pressureTick(dt) {
   const n = PL.clingers.length;
-  if (n) PL.pressure += dt * (0.1 + 0.12 * (n - 1));
+  PL.grace = Math.max(0, PL.grace - dt);
+  if (n) PL.pressure += dt * (0.08 + 0.11 * Math.max(0, clingWeight() - 1)) * lerp(1, 0.65, G.ease);
   else PL.pressure = Math.max(0, PL.pressure - dt * 0.35);
+  easeTick(dt);
   if (PL.pressure > 0.25) {
     G.heartT -= dt;
     if (G.heartT <= 0) { G.heartT = 0.8 - PL.pressure * 0.38; sfxHeart(0.5 + PL.pressure * 0.6); }
@@ -6414,6 +6497,7 @@ function hudAmmo(pop) {
 let hitT = 0;
 function hitMarker(kill) {
   els.hitm.classList.toggle('kill', kill);
+  els.hitm.style.left = TAP.on ? TAP.x + 'px' : ''; els.hitm.style.top = TAP.on ? TAP.y + 'px' : '';
   els.hitm.classList.remove('go'); void els.hitm.offsetWidth; els.hitm.classList.add('go');
   sfxHitTick(kill);
 }
@@ -6492,7 +6576,7 @@ function threatTick(dt) {
 }
 let lastSpread = -1, lastPrompt = '', objShown = '', lastVig = -1, lastKnife = null, lastRun = false, lastStickRun = false, lastKills = -1;
 const stickBox = $('stick');
-let lastLockHint = false;
+let lastLockHint = false, lastOver = false, tapHint = 5;
 function hudTick(dt = 1 / 60) {
   if (!crowdCaption.hidden && (G.state !== 'play' || G.t >= crowdCaptionEnd)) crowdCaption.hidden = true;
   threatTick(dt);
@@ -6509,6 +6593,9 @@ function hudTick(dt = 1 / 60) {
   if (sp !== lastSpread) { els.xhair.style.setProperty('--s', sp + 'px'); lastSpread = sp; }
   const knife = PL.clingers.length > 0;
   if (knife !== lastKnife) { lastKnife = knife; els.xhair.classList.toggle('knife', knife); els.fire.classList.toggle('knife', knife); els.fire.classList.toggle('pulse', knife); }
+  // 휴대폰: 조준점이 다가오는 사람 위에 있으면 빨갛게
+  const overV = IS_TOUCH && TAP.over;
+  if (overV !== lastOver) { lastOver = overV; els.xhair.classList.toggle('on', overV); }
   const runV = PL.run > 0.5 && !knife;
   if (runV !== lastRun) { lastRun = runV; els.xhair.classList.toggle('run', runV); }
   // 스틱 손잡이는 실제로 달리고 있을 때만 노랗게 (붙잡혀서 못 달릴 땐 흰색)
@@ -6520,6 +6607,8 @@ function hudTick(dt = 1 / 60) {
   if (G.state === 'play') {
     if (WEP.cur === 'pistol' && ps.reloadT <= 0 && pistolLoaded() === 0) pr = ps.res > 0 ? (IS_TOUCH ? FHLocale.t('재장전') : FHLocale.t('R 재장전')) : (WEP.hasRocket && WEP.rocket.mag + WEP.rocket.res > 0 ? '' : FHLocale.t('탄약 없음'));
   }
+  // 휴대폰: 처음 다가오는 사람이 보이면 쏘는 법을 알려 준다 (두 번 쏴 봤거나 5초 보여 줬으면 그만)
+  if (!pr && IS_TOUCH && G.state === 'play' && TAP.count < 2 && tapHint > 0 && !PL.clingers.length && live.some((p) => p.state === 'chase' && p.los && Math.hypot(p.x - PL.x, p.z - PL.z) < 9 && inView(p.x, p.z))) { pr = FHLocale.t('다가오는 사람을 톡!'); tapHint -= dt; }
   if (pr !== lastPrompt) { lastPrompt = pr; els.prompt.textContent = pr; els.prompt.hidden = !pr; }
   const v = Math.round(clamp(PL.pressure, 0, 1) * (0.75 + 0.25 * Math.sin(G.t * 9)) * 100) / 100;
   if (v !== lastVig) { lastVig = v; els.vig.style.opacity = v; els.vig.style.visibility = v > 0 ? 'visible' : 'hidden'; }
@@ -6528,12 +6617,11 @@ function hudTick(dt = 1 / 60) {
   if (G.state === 'play') {
     const ph = G.phase;
     if (ph === 'start' || ph === 'key') { tx = LEVEL.locker.x; tz = LEVEL.locker.z; key = 'locker'; }
-    else if (ph === 'locked') { const kp = LEVEL.keyP; if (kp && kp.state !== 'dying') { tx = kp.x; tz = kp.z; key = 'keyP'; } }
+    else if (ph === 'locked') { const kp = LEVEL.keyP; if (kp) { tx = kp.x; tz = kp.z; key = 'keyP'; } }
     else { tx = (HOLE.front.s0 + HOLE.front.s1) / 2; tz = HOLE.front.w0 - 0.3; key = 'front'; }
-    // 다른 방에 있으면 그 방으로 가는 문을 가리킨다 (벽 너머를 곧장 가리키면 헤맴)
-    if (key) { const w = waypoint(tx, tz); tx = w.x; tz = w.z; key += w.k; }
   }
   const show = key && Math.hypot(tx - PL.x, tz - PL.z) > 2.2;
+  if (show) { const w = guideTo(tx, tz, key); tx = w.x; tz = w.z; }
   if (!show) { if (!els.obj.hidden) els.obj.hidden = true; objShown = ''; }
   else {
     if (els.obj.hidden || objShown !== key) { els.obj.hidden = false; els.obj.classList.remove('in'); void els.obj.offsetWidth; els.obj.classList.add('in'); objShown = key; }
@@ -6579,25 +6667,19 @@ function showResult() {
 }
 
 
-// 목표가 다른 방이면 그 방 쪽 다음 통로를 가리킨다 (길찾기 격자로 목표에서 거꾸로)
-const _wp = { x: 0, z: 0, k: '' };
-function waypoint(tx, tz) {
-  _wp.x = tx; _wp.z = tz; _wp.k = '';
-  const A = PL.room, B = roomAt(tx, tz);
-  if (!A || !B || A === B) return _wp;
-  const path = navPathCached(tx, tz);
-  // 내 자리에서 시작해 처음으로 다른 방에 들어서는 구멍 가운데
+// 화살표가 가리킬 자리: 목표까지 걸어갈 길에서 지금 곧장 보이는 가장 먼 곳 (벽이나 사물함 너머를 곧장 가리키면 헤맨다)
+const GUIDE = { t: 0, k: '', x: 0, z: 0 };
+function guideTo(tx, tz, key) {
+  if (G.t < GUIDE.t && GUIDE.k === key) return GUIDE;
+  GUIDE.t = G.t + 0.25; GUIDE.k = key; GUIDE.x = tx; GUIDE.z = tz;
+  if (losClear(PL.x, 1.0, PL.z, tx, 1.0, tz)) return GUIDE;
+  const path = navPath(PL.x, PL.z, tx, tz);
   for (let i = 0; i < path.length; i++) {
-    const c = path[i], h = holeAt(c.x, c.z, 0.05);
-    if (h && Math.hypot(h.cx - PL.x, h.cz - PL.z) > 1.2) { _wp.x = h.cx; _wp.z = h.cz; _wp.k = h.id; return _wp; }
+    const c = path[i], d = Math.hypot(c.x - PL.x, c.z - PL.z);
+    if (d > 1.2 && i > 3 && !losClear(PL.x, 1.0, PL.z, c.x, 1.0, c.z)) break;
+    if (d > 0.6) { GUIDE.x = c.x; GUIDE.z = c.z; }
   }
-  return _wp;
-}
-let _npc = { k: -1, path: [] };
-function navPathCached(tx, tz) {
-  const k = navIdx(PL.x, PL.z) * 10007 + navIdx(tx, tz);
-  if (k !== _npc.k) { _npc.k = k; _npc.path = navPath(PL.x, PL.z, tx, tz); }
-  return _npc.path;
+  return GUIDE;
 }
 // 길찾기 격자 위의 가장 짧은 길 (a → b)
 function navPath(ax, az, bx, bz) {
@@ -6748,14 +6830,16 @@ function resetWorld() {
   stopAllVoices(); threatReset(); clearRockets(); clearFx();
   LATER.length = 0; noticeTok++; els.notice.hidden = true;
   clearCrowd(); clearDecals(); clearPts();
-  for (const a of LEVEL.ammo) { a.taken = false; a.m.visible = true; }
+  for (const a of LEVEL.ammo) { a.taken = !!a.drop; a.m.visible = !a.drop; }
+  DROP.t = 0;
   const lk = LEVEL.locker; lk.open = false; lk.a = 0; lk.target = 0; lk.pivot.rotation.y = 0; lk.launcher.visible = true;
   const fr = LEVEL.front; fr.a = 0; fr.target = 0; fr.wall.off = false; for (const l of fr.leaves) l.pivot.rotation.y = 0;
   KEYBAND.g.visible = false; LEVEL.keyP = null;
   sfxDragAllStop(); snoreStopAll();
   resetLights();
   playerReset(); weaponsReset();
-  Object.assign(G, { t: 0, playT: 0, kills: 0, phase: 'start', event: false, eventT: 0, revealT: -1, spawnAcc: 0, overT: 0, exitT: 0, heartT: 0, chorusT: 0, navT: 0, ending: false, sweep: [], said: false, rattleT: 0 });
+  Object.assign(G, { t: 0, playT: 0, kills: 0, phase: 'start', event: false, eventT: 0, revealT: -1, spawnAcc: 0, overT: 0, exitT: 0, heartT: 0, chorusT: 0, navT: 0, ease: EASE0, ending: false, sweep: [], said: false, rattleT: 0 });
+  GUIDE.t = 0;
   TORCH.on = 0; TORCH.want = false;
   lastKills = -1;
   $('swap').hidden = true;
@@ -6908,16 +6992,35 @@ window.addEventListener('keyup', (e) => {
 });
 window.addEventListener('blur', releaseInputs);
 
-// 터치: 왼쪽은 손가락 닿은 자리에 생기는 스틱, 오른쪽은 끌어서 둘러보기
+// 터치: 왼쪽은 손가락 닿은 자리에 생기는 스틱, 오른쪽은 끌면 둘러보기 · 사람을 톡 누르면 그 자리로 쏘기
+const TAP = makeTapAim({
+  THREE, camera, live, player: PL, input: INPUT, headR: C.HEAD_R * 0.98, losClear, now: () => G.t,
+  shoot(empty) { if (empty && WEP.cur !== 'pistol' && !PL.clingers.length) return; tryFire(); },   // 빈 데를 눌러 센 무기를 버리지 않게
+});
 const releaseTouch = bindRoomTouch({
   canvas, stickEl: $('stick'), fireEl: $('fire'), input: INPUT, player: PL,
   getSensitivity: () => SENS, onTouch: () => setTouch(true),
   skipIntro: () => { if (G.state !== 'door') return false; skipDoor(); return true; },
-  canPlay: () => G.state === 'play' && !PAUSED, fireNow: tryFire,
+  canPlay: () => G.state === 'play' && !PAUSED, fireNow: tryFire, tap: TAP,
 });
 // 뒤돌기 (바이오하자드 퀵턴): 0.24초 동안 180도
-const QT = { t: 0, from: 0 };
-function quickTurn() { if (G.state !== 'play' || QT.t > 0) return; QT.t = 0.24; QT.from = PL.yaw; }
+// 화면 밖에서 다가오는 사람이 있으면 그중 가장 가까운 사람 쪽으로, 없으면 정반대로 돈다
+const QT = { t: 0, from: 0, turn: Math.PI, dur: 0.24 };
+function quickTurn() {
+  if (G.state !== 'play' || QT.t > 0) return;
+  const half = Math.atan(Math.tan(camera.fov * Math.PI / 360) * camera.aspect) * 0.9;
+  let turn = Math.PI, bd = 6.5;
+  for (const p of live) {
+    if (p.state !== 'chase') continue;
+    const dx = p.x - PL.x, dz = p.z - PL.z, d = Math.hypot(dx, dz);
+    if (d >= bd) continue;
+    const a = wrapAngle(Math.atan2(-dx, -dz) - PL.yaw);
+    if (Math.abs(a) < half) continue;
+    if (!p.los) { const k = navIdx(p.x, p.z); if (k < 0 || NAV.dist[k] < 0 || NAV.dist[k] * 0.25 > 7.5) continue; }
+    bd = d; turn = a;
+  }
+  QT.from = PL.yaw; QT.turn = turn; QT.t = QT.dur = 0.12 + 0.12 * Math.abs(turn) / Math.PI;
+}
 for (const [id, fn] of [['reload', () => startReload()], ['swap', () => switchWeapon()], ['turn', () => quickTurn()]]) {
   const el = $(id);
   el.addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); el.classList.add('down'); if (G.state === 'play' && !PAUSED) fn(); });
@@ -6950,8 +7053,14 @@ function tick(dt) {
     const turn = (KEYS.has('ArrowLeft') ? 1 : 0) - (KEYS.has('ArrowRight') ? 1 : 0);
     keyTurnT = turn ? keyTurnT + dt : 0;
     if (turn) PL.yaw += turn * 2.6 * SENS * Math.min(1, 0.35 + keyTurnT * 2.6) * dt;
-    if (QT.t > 0) { QT.t = Math.max(0, QT.t - dt); PL.yaw = QT.from + Math.PI * easeInOutSine(1 - QT.t / 0.24); }
+    if (QT.t > 0) { QT.t = Math.max(0, QT.t - dt); PL.yaw = QT.from + QT.turn * easeInOutSine(1 - QT.t / QT.dur); }
   } else QT.t = 0;
+  if (G.state === 'play') {
+    TAP.tick(dt);
+    // 휴대폰: 걸어가는 동안 시선이 바닥이나 천장에 남아 있으면 천천히 앞을 본다
+    INPUT.lookIdle += dt;
+    if (IS_TOUCH && INPUT.lookIdle > 0.9 && !TAP.on && Math.hypot(INPUT.stick.x, INPUT.stick.z) > 0.3) PL.pitch = approach(PL.pitch, -0.04, 1.3, dt);
+  } else TAP.cancel();
   playerMove(dt, G.state === 'play');
   weaponTick(dt);
   doorsTick(dt);

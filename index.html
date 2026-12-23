@@ -498,7 +498,7 @@ if (!window.CSS || !CSS.supports || !CSS.supports('touch-action', 'pan-x pan-y')
 
 <title>친구하자드</title>
 <script src="./stage-link.js?sites=1"></script>
-<script src="./lang.js?v=sites1"></script>
+<script src="./lang.js?v=tap1"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Noto+Sans+KR:wght@500;700;900&family=Noto+Serif+KR:wght@400;700;900&display=swap">
@@ -4607,7 +4607,7 @@ const WAVES = [
   { t0: 85, t1: 130, every: 0.66, run: 0.76, north: 0.40 },
 ];
 // 사방에서 한꺼번에 둘러싸는 물결 (시각, 인원). 그 뒤로는 12초마다 점점 크게
-const RINGS = [[14, 18], [26, 20], [38, 22], [50, 24], [62, 26], [74, 28], [86, 30], [98, 32], [110, 34], [122, 36]];
+const RINGS = [[14, 18], [26, 19], [38, 20], [50, 22], [62, 25], [74, 28], [86, 30], [98, 32], [110, 34], [122, 36]];
 // 끝이 없다: 130초 뒤로는 조금씩 더 빠르고, 더 자주, 화면 밖(아래·옆)에서도 더 많이 온다. 결국은 붙잡힌다
 const OVER_T = 130;
 function overT() { return Math.max(0, G.playT - OVER_T); }
@@ -5146,8 +5146,11 @@ function waveNow(T) {
   const o = T - OVER_T;
   return { every: Math.max(0.3, 0.62 - o * 0.006), run: Math.min(0.9, 0.78 + o * 0.003), north: Math.max(0.3, 0.4 - o * 0.003) };
 }
+// 건물을 다 지나쳐 온 사람은 영구 버프가 하나도 없다. 연구소가 설 때까지는 둘러싸는 무리를 조금 줄여, 저격만 하러 가는 길도 버틸 만하게 한다
+const BARE = 0.8;
+function bareMul() { return !PERK.sg && !PERK.rk && !PERK.sn && G.playT > 60 && G.playT < LAB_LATEST + 3 ? BARE : 1; }
 function spawnRing(n0) {
-  const n = Math.round(n0 * (1 + 0.2 * squadW())), a0 = rand(0, TAU);   // 친구 몫만큼만 더 (친구를 구하자마자 밀리지 않게)
+  const n = Math.round(n0 * (1 + 0.2 * squadW()) * bareMul()), a0 = rand(0, TAU);   // 친구 몫만큼만 더 (친구를 구하자마자 밀리지 않게)
   const near = lerp(14, 11.5, Math.min(1, overT() / 45));
   for (let k = 0; k < n; k++) {
     if (aliveCount >= maxAlive()) break;
@@ -5218,7 +5221,9 @@ function spawnUpdate(dt) {
   if (T >= 22) {
     G.groupAcc += dt;
     const gap = Math.max(6.5, 9.5 - friends * 0.5 - overT() * 0.015);
-    if (G.groupAcc >= gap) { G.groupAcc -= gap; spawnFlanks(); }
+    // 둘러싸는 무리와 양옆이 겹치면(50초에 늘 그랬다) 친구 둘로는 쏴도 쏴도 못 버틴다. 친구가 다 모이기 전에는 엇갈려 오게 미룬다
+    const near = T < 90 && ((G.ringNext < RINGS.length && RINGS[G.ringNext][0] - T < 4) || (G.ringNext > 0 && T - RINGS[G.ringNext - 1][0] < 4.5));
+    if (G.groupAcc >= gap && !near) { G.groupAcc -= gap; spawnFlanks(); }
   }
 }
 function placeIdleCrowd(n = 16) {
@@ -9425,7 +9430,7 @@ if (!IS_TOUCH) document.body.classList.add('desk');
 const HOUSE_T0 = 48, HOUSE_T1 = 80;                 // 고시원: 둘째 친구와 하이파이브하고 조금 뒤, 못 구했어도 80초에는
 const SITE_GAP = 25, SITE_REST = 12;                // 앞 건물이 서거나 거기서 나온 뒤 다음 건물까지, 그리고 어디서든 막 나온 직후에 쉬는 시간
 const SAUNA_AFTER_HIGH_FIVE = 4;                    // 찜질방: 네 친구가 다 모인 뒤
-const SAUNA_LATEST = 125, LAB_LATEST = 155;         // 친구가 다 모이지 않았어도 이때는 선다
+const SAUNA_LATEST = 100, LAB_LATEST = 125;         // 친구가 다 모이지 않았어도 이때는 선다 (다 지나쳐도 2분 5초쯤이면 연구소에 들어갈 수 있게)
 
 const linkFadeEl = $('linkFade'), backHintEl = $('backHint');
 function linkFade(color, to, dur) {

@@ -497,7 +497,7 @@ if (!window.CSS || !CSS.supports || !CSS.supports('touch-action', 'pan-x pan-y')
 <link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2064%2064%27%3E%3Ccircle%20cx%3D%2732%27%20cy%3D%2734%27%20r%3D%2727%27%20fill%3D%27%23ffdcc6%27%20stroke%3D%27%231f1a24%27%20stroke-width%3D%273%27/%3E%3Cpath%20d%3D%27M6%2030C6%2012%2020%205%2033%205s26%208%2025%2025c-6-9-16-12-27-12S12%2021%206%2030z%27%20fill%3D%27%231c1519%27/%3E%3Cellipse%20cx%3D%2722%27%20cy%3D%2735%27%20rx%3D%277%27%20ry%3D%278.5%27%20fill%3D%27%233a1f12%27/%3E%3Cellipse%20cx%3D%2742%27%20cy%3D%2735%27%20rx%3D%277%27%20ry%3D%278.5%27%20fill%3D%27%233a1f12%27/%3E%3Ccircle%20cx%3D%2719.5%27%20cy%3D%2731.5%27%20r%3D%273%27%20fill%3D%27%23fff%27/%3E%3Ccircle%20cx%3D%2739.5%27%20cy%3D%2731.5%27%20r%3D%273%27%20fill%3D%27%23fff%27/%3E%3Cpath%20d%3D%27M26%2047q6%205%2012%200%27%20fill%3D%27none%27%20stroke%3D%27%238c3a3a%27%20stroke-width%3D%272.6%27%20stroke-linecap%3D%27round%27/%3E%3C/svg%3E">
 <title>친구하자드 — 집</title>
 <script src="./stage-link.js?sites=1" data-room="gosiwon"></script>
-<script src="./lang.js?v=sites1"></script>
+<script src="./lang.js?v=tap1"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Noto+Sans+KR:wght@500;700;900&display=swap">
@@ -547,6 +547,7 @@ body { font-family: var(--font-sans); word-break: keep-all; overflow-wrap: anywh
 #title .touchkeys, #gate .touchkeys { display: none; }
 body.touch #title .deskkeys, body.touch #gate .deskkeys { display: none; }
 body.touch #title .touchkeys, body.touch #gate .touchkeys { display: flex; }
+@media (orientation: landscape) { #title .keys .porthint, #gate .keys .porthint { display: none; } }
 /* 밖에서 들어왔을 때: 현관 앞 */
 #gate { position: absolute; inset: 0; z-index: 5; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; padding: 16px 16px calc(6vh + 12px + var(--safe-b)); pointer-events: auto; }
 #gate.ready { cursor: pointer; }
@@ -581,6 +582,7 @@ body.touch #title .touchkeys, body.touch #gate .touchkeys { display: flex; }
 #xhair .l { right: var(--s); }
 #xhair .r { left: var(--s); }
 #xhair .d { width: 3px; height: 3px; left: -1.5px; top: -1.5px; border-radius: 50%; }
+#xhair.on i { background: #ff3b30; }
 #xhair.knife i { background: var(--knife); }
 #hitm { position: absolute; left: 50%; top: 50%; width: 0; height: 0; opacity: 0; }
 #hitm i { position: absolute; width: 11px; height: 2.5px; background: #fff; box-shadow: 0 0 0 1px rgba(31, 26, 36, 0.8); border-radius: 1px; }
@@ -740,7 +742,7 @@ body:not(.touch) #touchUI { display: none; }
     <h1 class="logo gold" data-fh-copy="친구하자드">친구하자드</h1>
     <button class="inkbtn" id="start" type="button" disabled data-fh-copy="시작">시작</button>
     <div class="keys deskkeys"><span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> <span data-fh-copy="이동">이동</span></span><span><kbd data-fh-copy="마우스">마우스</kbd> <span data-fh-copy="둘러보기">둘러보기</span></span><span><kbd data-fh-copy="클릭">클릭</kbd> <span data-fh-copy="쏘기">쏘기</span></span><span><kbd>Shift</kbd> <span data-fh-copy="달리기">달리기</span></span><span><kbd>R</kbd> <span data-fh-copy="재장전">재장전</span></span><span><kbd>Q</kbd> <span data-fh-copy="무기 바꾸기">무기 바꾸기</span></span></div>
-    <div class="keys touchkeys"><span data-fh-copy="가로로 들면 더 넓게 보입니다">가로로 들면 더 넓게 보입니다</span><span data-fh-copy="왼쪽 엄지 · 이동 (끝까지 밀면 달리기)">왼쪽 엄지 · 이동 (끝까지 밀면 달리기)</span><span data-fh-copy="오른쪽 엄지 · 둘러보기">오른쪽 엄지 · 둘러보기</span><span data-fh-copy="버튼 · 쏘기 · 뒤돌기">버튼 · 쏘기 · 뒤돌기</span></div>
+    <div class="keys touchkeys"><span class="porthint" data-fh-copy="가로로 들면 더 넓게 보입니다">가로로 들면 더 넓게 보입니다</span><span data-fh-copy="왼쪽 엄지 · 이동 (끝까지 밀면 달리기)">왼쪽 엄지 · 이동 (끝까지 밀면 달리기)</span><span data-fh-copy="오른쪽 엄지 · 끌면 둘러보기, 사람을 톡 누르면 쏘기">오른쪽 엄지 · 끌면 둘러보기, 사람을 톡 누르면 쏘기</span><span data-fh-copy="버튼 · 쏘기 · 뒤돌기">버튼 · 쏘기 · 뒤돌기</span></div>
     <div id="loading" data-fh-copy="불러오는 중">불러오는 중</div>
   </section>
 
@@ -749,7 +751,7 @@ body:not(.touch) #touchUI { display: none; }
     <div class="gbox">
       <p id="gateTap" data-fh-copy="불러오는 중">불러오는 중</p>
       <div class="keys deskkeys"><span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> <span data-fh-copy="이동">이동</span></span><span><kbd data-fh-copy="마우스">마우스</kbd> <span data-fh-copy="둘러보기">둘러보기</span></span><span><kbd data-fh-copy="클릭">클릭</kbd> <span data-fh-copy="쏘기">쏘기</span></span><span><kbd>Shift</kbd> <span data-fh-copy="달리기">달리기</span></span><span><kbd>R</kbd> <span data-fh-copy="재장전">재장전</span></span><span><kbd>Q</kbd> <span data-fh-copy="무기 바꾸기">무기 바꾸기</span></span></div>
-      <div class="keys touchkeys"><span data-fh-copy="가로로 들면 더 넓게 보입니다">가로로 들면 더 넓게 보입니다</span><span data-fh-copy="왼쪽 엄지 · 이동 (끝까지 밀면 달리기)">왼쪽 엄지 · 이동 (끝까지 밀면 달리기)</span><span data-fh-copy="오른쪽 엄지 · 둘러보기">오른쪽 엄지 · 둘러보기</span><span data-fh-copy="버튼 · 쏘기 · 뒤돌기">버튼 · 쏘기 · 뒤돌기</span></div>
+      <div class="keys touchkeys"><span class="porthint" data-fh-copy="가로로 들면 더 넓게 보입니다">가로로 들면 더 넓게 보입니다</span><span data-fh-copy="왼쪽 엄지 · 이동 (끝까지 밀면 달리기)">왼쪽 엄지 · 이동 (끝까지 밀면 달리기)</span><span data-fh-copy="오른쪽 엄지 · 끌면 둘러보기, 사람을 톡 누르면 쏘기">오른쪽 엄지 · 끌면 둘러보기, 사람을 톡 누르면 쏘기</span><span data-fh-copy="버튼 · 쏘기 · 뒤돌기">버튼 · 쏘기 · 뒤돌기</span></div>
     </div>
   </section>
   <button id="mute" class="iconbtn" type="button" aria-label="소리 끄기" data-fh-aria="소리 끄기">
@@ -765,7 +767,7 @@ body:not(.touch) #touchUI { display: none; }
   setTimeout(function () { if (!window.__fhReady) { var e = document.getElementById('err'); e.hidden = false; e.textContent = FHLocale.t('3D 화면을 불러오지 못했습니다. 인터넷 연결을 확인하고 새로고침해 주세요.'); } }, 15000);
 </script>
 <script type="module">
-import { bindRoomTouch } from './room-touch.js';
+import { bindRoomTouch, makeTapAim } from './room-touch.js?v=tap1';
 import { makeSfxBank, makeSweeper, recordLoop, glide, softCeiling, makeLagWatch } from './sfx-bank.js';
 import { glGuard } from './gl-guard.js';
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js';
@@ -847,12 +849,12 @@ function onResize() {
 }
 window.addEventListener('resize', onResize);
 
-// 느린 휴대폰: 해상도를 조금씩 낮춘다
+// 느린 휴대폰: 해상도를 조금씩 낮춘다 (1초에 50장 밑으로 떨어지면 손가락을 늦게 따라와 조작이 무겁게 느껴진다)
 const PERF = { ema: 16, slowT: 0, fastT: 0 };
 function perfTick(rawDt) {
   PERF.ema = lerp(PERF.ema, rawDt * 1000, 0.05);
-  if (PERF.ema > 26) { PERF.slowT += rawDt; PERF.fastT = 0; } else if (PERF.ema < 14) { PERF.fastT += rawDt; PERF.slowT = 0; } else { PERF.slowT = Math.max(0, PERF.slowT - rawDt); PERF.fastT = 0; }
-  if (PERF.slowT > 2.5 && PR > 1) { PR = Math.max(1, PR - 0.25); PERF.slowT = 0; onResize(); }
+  if (PERF.ema > 20.5) { PERF.slowT += rawDt; PERF.fastT = 0; } else if (PERF.ema < 14) { PERF.fastT += rawDt; PERF.slowT = 0; } else { PERF.slowT = Math.max(0, PERF.slowT - rawDt); PERF.fastT = 0; }
+  if (PERF.slowT > 1.2 && PR > 1) { PR = Math.max(1, PR - 0.25); PERF.slowT = 0; onResize(); }
   if (PERF.fastT > 6 && PR < PR_MAX) { PR = Math.min(PR_MAX, PR + 0.25); PERF.fastT = 0; onResize(); }
 }
 
@@ -3071,6 +3073,11 @@ function buildProps() {
     m.position.set(x, 0.085, z); m.rotation.y = R() * TAU; LEVEL.group.add(m);
     LEVEL.ammo.push({ m, x, z, taken: false, n });
   }
+  // 총알이 바닥났을 때 쓰러진 사람이 떨어뜨릴 것 (돌려쓴다)
+  for (let k = 0; k < 3; k++) {
+    const m = new THREE.Mesh(ammoGeo, ammoMat); m.visible = false; LEVEL.group.add(m);
+    LEVEL.ammo.push({ m, x: 0, z: 0, taken: true, n: 18, drop: true });
+  }
   // 산탄총: 끝방 침대 위
   const gun = makeShotgunModel(true);
   const gb = LEVEL.gunBed;
@@ -3575,7 +3582,7 @@ function newPerson(x, z, opt = {}) {
     speed: kind === 1 ? rand(3.0, 3.6) : kind === 2 ? rand(1.9, 2.3) : rand(1.25, 1.65) * (opt.fast || 1), spd: 0,
     phase: rand(0, TAU), seed: rand(0, 100),
     pose: new Float32Array(NPOSE), tgt: new Float32Array(NPOSE), tmp: new Float32Array(NPOSE),
-    reach: 0, rise: opt.state === 'idle' ? 0 : 1, look: 0, hp: kind === 1 ? 70 : kind === 2 ? 140 : 100,
+    reach: 0, rise: opt.state === 'idle' ? 0 : 1, look: 0, hp: kind === 1 ? 70 : 100,
     faceSet: -1, speakCD: rand(0.4, 2.2), vo: null, voiceKey: kind === 1 ? pick(G_KEYS) : pick(female ? F_KEYS_F : F_KEYS_M), vrate: kind === 2 ? rand(0.7, 0.78) : rand(0.93, 1.07),
     slot: -1, clingT: 0, ca: 0, cr: 0.5, dieT: 0, fallT: 0.5, back: true, fallRoll: 0, fly: 0, corpse: null, landed: false, how: '',
     noticeT: -1, losT: rand(0, 0.2), los: false, stagger: 0, kbx: 0, kbz: 0, dirx: 0, dirz: 0,
@@ -3844,10 +3851,10 @@ function flushCrowd() {
 
 // ───────────────────────── 나 ─────────────────────────
 const EYE = 1.36;
-const PL = { x: 16.5, z: 35.7, y: ENTRY_Y, eye: ENTRY_Y + EYE, yaw: 0, pitch: 0, vx: 0, vz: 0, r: 0.27, stepAcc: 0, bob: 0, bobAmt: 0, kick: 0, kickYaw: 0, shake: 0, clingers: [], pressure: 0, lastYaw: 0, lastPitch: 0, inHouse: true, run: 0, running: false, runBlock: 0 };
-const INPUT = { mx: 0, mz: 0, keys: { x: 0, z: 0 }, stick: { x: 0, z: 0 }, fire: false, trigger: false, run: false, stickRun: false };
+const PL = { x: 16.5, z: 35.7, y: ENTRY_Y, eye: ENTRY_Y + EYE, yaw: 0, pitch: 0, vx: 0, vz: 0, r: 0.27, stepAcc: 0, bob: 0, bobAmt: 0, kick: 0, kickYaw: 0, shake: 0, clingers: [], pressure: 0, grace: 0, lastYaw: 0, lastPitch: 0, inHouse: true, run: 0, running: false, runBlock: 0 };
+const INPUT = { mx: 0, mz: 0, keys: { x: 0, z: 0 }, stick: { x: 0, z: 0 }, fire: false, trigger: false, tapFire: false, lookIdle: 0, run: false, stickRun: false };
 function playerReset() {
-  Object.assign(PL, { x: 16.5, z: 35.75, y: ENTRY_Y, yaw: 0, pitch: -0.04, vx: 0, vz: 0, stepAcc: 0, bob: 0, bobAmt: 0, kick: 0, kickYaw: 0, shake: 0, pressure: 0, inHouse: true, run: 0, running: false, runBlock: 0 });
+  Object.assign(PL, { x: 16.5, z: 35.75, y: ENTRY_Y, yaw: 0, pitch: -0.04, vx: 0, vz: 0, stepAcc: 0, bob: 0, bobAmt: 0, kick: 0, kickYaw: 0, shake: 0, pressure: 0, grace: 0, inHouse: true, run: 0, running: false, runBlock: 0 });
   PL.clingers.length = 0;
   PL.eye = PL.y + EYE;
 }
@@ -4090,7 +4097,7 @@ function weaponTick(dt) {
   if (WEP.stabT > 0) WEP.stabT -= dt;
   // 쏘기 (달리다 누른 한 발은 총을 들자마자 나간다)
   WEP.fireQ -= dt;
-  const want = INPUT.trigger || INPUT.fire || WEP.fireQ > 0;
+  const want = INPUT.trigger || INPUT.fire || INPUT.tapFire || WEP.fireQ > 0;
   if (INPUT.fire) WEP.holdT += dt; else WEP.holdT = 0;
   if (want && G.state === 'play') tryFire();
   INPUT.trigger = false;
@@ -4107,7 +4114,7 @@ function tryFire() {
       if (INPUT.trigger && ps.cd <= 0.1) WEP.fireQ = 0.16;
       return;
     }
-    let h = ps.hand;
+    let h = TAP.on ? (TAP.x > VW / 2 ? 0 : 1) : ps.hand;   // 톡 누른 자리에서 가까운 쪽 총
     if (ps.mag[h] <= 0) h = 1 - h;
     if (ps.mag[h] <= 0) {
       if (ps.res > 0) { startReload(); return; }
@@ -4158,23 +4165,26 @@ function rayCapsule(ro, rd, pa, pb, r) {
   return -1;
 }
 const HIT = { p: null, t: 0, part: '' };
+// 휴대폰: 손가락으로 겨누기 어려운 만큼 맞는 자리를 넓힌다 (조준은 그대로 직접 한다)
+function aimPad(dist) { return IS_TOUCH ? Math.min(0.24, 0.03 + dist * 0.024) : 0; }
 function rayPeople(o, d, maxT) {
   HIT.p = null; HIT.t = maxT; HIT.part = '';
   for (const p of live) {
     if (p.state === 'dying') continue;
     const dx = p.x - o.x, dz = p.z - o.z;
     if (dx * d.x + dz * d.z < -1) continue;
-    let t = raySphere(o, d, p.hc, C.HEAD_R * 0.98);
+    const pad = aimPad(Math.hypot(dx, dz));
+    let t = raySphere(o, d, p.hc, C.HEAD_R * 0.98 + pad * 0.6);
     if (t > 0 && t < HIT.t) { HIT.t = t; HIT.p = p; HIT.part = 'head'; }
-    t = rayCapsule(o, d, p.ta, p.tb, 0.22);
+    t = rayCapsule(o, d, p.ta, p.tb, 0.22 + pad);
     if (t > 0 && t < HIT.t) { HIT.t = t; HIT.p = p; HIT.part = 'body'; }
-    t = rayCapsule(o, d, p.la, p.lb, 0.15);
+    t = rayCapsule(o, d, p.la, p.lb, 0.15 + pad);
     if (t > 0 && t < HIT.t) { HIT.t = t; HIT.p = p; HIT.part = 'legs'; }
   }
   return HIT;
 }
 function aimRay(spread) {
-  camera.getWorldDirection(_fw);
+  if (TAP.on) TAP.dir(_fw); else camera.getWorldDirection(_fw);   // 휴대폰에서 톡 누른 자리 / 화면 가운데
   _rt.set(1, 0, 0).applyQuaternion(camera.quaternion); _upv.set(0, 1, 0).applyQuaternion(camera.quaternion);
   const a = rand(0, TAU), r = Math.sqrt(Math.random()) * spread;
   _rd.copy(_fw).addScaledVector(_rt, Math.cos(a) * r).addScaledVector(_upv, Math.sin(a) * r).normalize();
@@ -4208,12 +4218,13 @@ function shootPistol(h) {
   sfxPistol(h ? -0.25 : 0.25);
   PL.kick += 0.026; PL.kickYaw += rand(-0.006, 0.006);
   const moving = Math.hypot(PL.vx, PL.vz) > 0.6;
-  aimRay(0.006 + WEP.bloom + (moving ? 0.012 : 0));
+  aimRay((0.006 + WEP.bloom + (moving ? 0.012 : 0)) * (TAP.on ? 0.4 : 1));
   WEP.bloom = Math.min(0.05, WEP.bloom + 0.014);
-  bulletHit(100, 38, 26, 1.1, 'pistol');
+  bulletHit(100, 50, 34, 1.1, 'pistol');
+  if (TAP.on) TAP.fired(_rd);
   muzzleLight(1.3);
   ejectShell(h ? -1 : 1);
-  noiseAlert(16);
+  noiseAlert(11);
 }
 function shootShotgun() {
   applyCamera(0); // 직전 렌더 뒤에 들어온 조준 입력도 이번 발에 반영한다.
@@ -4228,15 +4239,16 @@ function shootShotgun() {
     const r = bulletHit(48, 24, 17, 3.2, 'shotgun', 7.5);
     if (r) hits.set(r.p, (hits.get(r.p) || 0) + 1);
   }
+  if (TAP.on) TAP.fired(TAP.dir(_fw));
   muzzleLight(2.4);
-  noiseAlert(22);
+  noiseAlert(15);
 }
 // 칼: 붙잡혔을 때 보고 있는 쪽에 붙은 사람부터
 function stab() {
   WEP.stabT = 0.3; WEP.stabCD = 0.3;
   VM.knife.visible = true; VM.arms[0].gun.visible = false;
   sfxSwing(0.8);
-  camera.getWorldDirection(_fw);
+  if (TAP.on) TAP.ray(TAP.x, TAP.y, _fw); else camera.getWorldDirection(_fw);
   let best = null, bd = 9;
   for (const p of PL.clingers) {
     const dx = p.x - PL.x, dz = p.z - PL.z, L = Math.hypot(dx, dz) || 1;
@@ -4407,7 +4419,7 @@ function panOf(x, z) {
 }
 
 // ── 손 움직임 ──
-const VMS = { swayX: 0, swayY: 0, t: 0, lower: 0, sgRel: 0 };
+const VMS = { swayX: 0, swayY: 0, aimX: 0, aimY: 0, t: 0, lower: 0, sgRel: 0 };
 function vmUpdate(dt) {
   VMS.t += dt;
   const dyaw = wrapAngle(PL.yaw - PL.lastYaw), dpitch = PL.pitch - PL.lastPitch;
@@ -4422,7 +4434,8 @@ function vmUpdate(dt) {
   VMS.lower = approach(VMS.lower, lower, 18, dt);
   const L = VM_LAYOUT;
   VM.root.position.set(bx + VMS.swayX, by + VMS.swayY - VMS.lower * 0.32, 0);
-  VM.root.rotation.set(VMS.swayY * 1.5, VMS.swayX * 2.0, 0);
+  VMS.aimX = approach(VMS.aimX, TAP.gunY, TAP.gunY ? 34 : 9, dt); VMS.aimY = approach(VMS.aimY, TAP.gunP, TAP.gunP ? 34 : 9, dt);   // 톡 누른 쪽으로 총을 돌린다
+  VM.root.rotation.set(VMS.swayY * 1.5 + VMS.aimY, VMS.swayX * 2.0 + VMS.aimX, 0);
   if (WEP.cur === 'pistol' || (WEP.switchT > 0.21 && WEP.cur === 'pistol')) {
     const ps = WEP.pistol;
     const rk = ps.reloadT > 0 ? 1 - ps.reloadT / ps.dur : -1;
@@ -4498,7 +4511,7 @@ function dropMags() {
 
 
 // ───────────────────────── 게임 상태 ─────────────────────────
-const G = { state: 'title', t: 0, playT: 0, kills: 0, event: false, eventT: 0, spawnAcc: 0, overT: 0, exitT: 0, sensorT: -1, obj: '', heartT: 0, chorusT: 0, navT: 0 };
+const G = { state: 'title', t: 0, playT: 0, kills: 0, event: false, eventT: 0, spawnAcc: 0, overT: 0, exitT: 0, sensorT: -1, obj: '', heartT: 0, chorusT: 0, navT: 0, ease: 0.4 };
 const MAX_EVENT = 15;
 // 게임 시간 기준 예약 (멈춤 동안에는 안 흐름)
 const LATER = [];
@@ -4530,7 +4543,24 @@ function noiseAlert(radius) {
     if (m < radius) notice(p, rand(0.15, 0.5));
   }
 }
+// 붙잡힌 정도: 발목은 몸에 매달린 것보다 가볍게 친다
+function clingWeight() { let w = 0; for (const q of PL.clingers) w += q.kind === 2 ? 0.6 : 1; return w; }
+// 마지막 한 명까지 떼어 내면 둘레 사람들을 밀쳐 내고 잠깐은 다시 안 붙잡힌다 (떼자마자 또 붙잡히기만 되풀이하지 않게)
+// 칼질하는 동안에도 새로 붙지 못한다: 부지런히 찌르면 몇이 매달렸든 반드시 풀려난다
+const GRACE = 0.8, STAB_GRACE = 0.5;
+function breakFree() {
+  PL.grace = GRACE;
+  for (const q of live) {
+    if (q.state !== 'chase') continue;
+    const dx = q.x - PL.x, dz = q.z - PL.z, d = Math.hypot(dx, dz) || 0.01;
+    if (d > 1.7) continue;
+    q.stagger = Math.max(q.stagger, 0.5);
+    if (q.kind === 2) { q.spd = 0; q.flinch = 1; } else { q.kbx += dx / d * 3.4; q.kbz += dz / d * 3.4; }
+  }
+}
 function tryCling(p) {
+  if (PL.grace > 0) return false;
+  if (p.kind === 2) { let n = 0; for (const q of PL.clingers) if (q.kind === 2) n++; if (n >= 2) return false; }   // 발목은 두 개뿐
   const a = Math.atan2(p.x - PL.x, p.z - PL.z);
   let k0 = Math.round(a / (TAU / 8)); k0 = ((k0 % 8) + 8) % 8;
   const used = new Set(PL.clingers.map((q) => q.slot));
@@ -4605,6 +4635,23 @@ function killPerson(p, how, dx, dz, power) {
   if (p.vo) { p.vo.stop(0.03); p.vo = null; }
   setFace(p, 3);
   G.kills++;
+  if (how === 'stab' && G.state === 'play') {
+    PL.grace = Math.max(PL.grace, STAB_GRACE);
+    if (!PL.clingers.length) breakFree();
+  }
+  if (G.state === 'play') dropAmmo(p);
+}
+// 총알이 바닥나 가면 쓰러진 사람이 탄약을 떨어뜨린다 (칼만 들고 남은 길을 가게 되는 일이 없게)
+const DROP = { t: 0 };
+function dropAmmo(p) {
+  if (G.t < DROP.t || pistolLoaded() + WEP.pistol.res > 12 || (WEP.hasShotgun && WEP.shotgun.mag + WEP.shotgun.res > 4)) return;
+  if (LEVEL.ammo.some((a) => !a.taken && Math.hypot(a.x - PL.x, a.z - PL.z) < 5)) return;
+  const a = LEVEL.ammo.find((q) => q.drop && q.taken) || LEVEL.ammo.find((q) => q.drop), k = navNearestFree(navIdx(p.x, p.z));
+  if (!a || !navFree(k)) return;
+  DROP.t = G.t + 7;
+  a.x = NAV.x0 + (k % NAV.nx + 0.5) * NAV.cs; a.z = NAV.z0 + (((k / NAV.nx) | 0) + 0.5) * NAV.cs;
+  a.m.position.set(a.x, floorAt(a.x, a.z) + 0.085, a.z); a.m.rotation.y = rand(0, TAU);
+  a.taken = false; a.m.visible = true;
 }
 // 화면 안에 보이는지 (누운 사람은 쳐다보면 느려진다)
 const VIEW = { fx: 0, fz: -1, cosHalf: 0.6 };
@@ -4720,7 +4767,7 @@ function crowdTick(dt) {
       p.yaw = angleTo(p.yaw, face, p.kind ? 9 : 6, dt);
       p.phase += p.spd * dt * (p.kind ? 3.0 : 4.4);
       p.reach = approach(p.reach, d < 3.4 ? 1 : 0, 4, dt);
-      if (d < 0.98 && p.stagger <= 0 && G.state === 'play') tryCling(p);
+      if (d < 0.98 && p.stagger <= 0 && G.state === 'play' && !tryCling(p) && PL.grace > 0) { p.spd = 0; if (d < 0.9) { p.x -= dx / d * (0.9 - d); p.z -= dz / d * (0.9 - d); } }
     } else if (p.state === 'cling') {
       p.clingT += dt;
       const tx = PL.x + Math.sin(p.ca) * p.cr, tz = PL.z + Math.cos(p.ca) * p.cr;
@@ -4875,7 +4922,7 @@ function spawnHidden(lieOnly = false) {
     if (dm < 10.5 || dm > 26) continue;
     if (losClear(PL.x, PL.eye, PL.z, x, 1.2, z)) continue;
     const lie = lieOnly || (lyingAlive() < 3 && Math.random() < 0.12);
-    const runner = !lie && Math.random() < (G.eventT > 12 ? 0.38 : 0.26);
+    const runner = !lie && Math.random() < (G.eventT > 12 ? 0.38 : 0.26) * (1 - 0.6 * G.ease);
     const p = lie ? newPerson(x, z, { state: 'chase', kind: 2, yaw: Math.atan2(PL.x - x, PL.z - z) + rand(-0.8, 0.8) })
       : newPerson(x, z, { state: 'chase', kind: runner ? 1 : 0, yaw: Math.atan2(PL.x - x, PL.z - z), fast: 1.25 });
     if (p) { p.speakCD = rand(0.3, 2.5); return true; }
@@ -4908,7 +4955,7 @@ function burstRoom(o = {}) {
     if (ac) sfxCreak(ac.currentTime, 1.7, clamp(1.15 - dist * 0.06, 0.25, 0.9), rand(150, 185));
     p.spd = 0.4;
   } else {
-    const runner = Math.random() < (G.eventT > 12 ? 0.4 : 0.28);
+    const runner = Math.random() < (G.eventT > 12 ? 0.4 : 0.28) * (1 - 0.6 * G.ease);
     p = newPerson(mx + ix * 0.6, mz + iz * 0.6, { state: 'chase', kind: runner ? 1 : 0, yaw: Math.atan2(-ix, -iz), fast: 1.2 });
     if (!p) return null;
     gdoorSet(g, rand(1.4, 1.55), 15);
@@ -4990,6 +5037,21 @@ function navPath(ax, az, bx, bz) {
   return out.map((c) => ({ x: NAV.x0 + (c % nx + 0.5) * NAV.cs, z: NAV.z0 + (((c / nx) | 0) + 0.5) * NAV.cs }));
 }
 
+// 화살표가 가리킬 자리: 목표까지 걸어갈 길에서 지금 곧장 보이는 가장 먼 곳 (벽 너머를 곧장 가리키면 갈림길마다 헤맨다)
+const GUIDE = { t: 0, k: '', x: 0, z: 0 };
+function guideTo(tx, tz, key) {
+  if (G.t < GUIDE.t && GUIDE.k === key) return GUIDE;
+  GUIDE.t = G.t + 0.25; GUIDE.k = key; GUIDE.x = tx; GUIDE.z = tz;
+  if (losClear(PL.x, 1.0, PL.z, tx, 1.0, tz)) return GUIDE;
+  const path = navPath(PL.x, PL.z, tx, tz);
+  for (let i = 0; i < path.length; i++) {
+    const c = path[i], d = Math.hypot(c.x - PL.x, c.z - PL.z);
+    if (d > 1.2 && i > 3 && !losClear(PL.x, 1.0, PL.z, c.x, 1.0, c.z)) break;
+    if (d > 0.6) { GUIDE.x = c.x; GUIDE.z = c.z; }
+  }
+  return GUIDE;
+}
+
 // ── 무기 줍기 → 불이 나감 ──
 function pickupTick() {
   for (const a of LEVEL.ammo) {
@@ -5015,7 +5077,8 @@ function pickupTick() {
   }
 }
 function startEvent() {
-  G.event = true; G.eventT = 0; G.spawnAcc = -2.2;
+  G.event = true; G.eventT = 0; G.spawnAcc = -2.2; G.spawned = 0; G.near = 1e9; G.far = G.near = Math.min(90, exitDist());
+  G.ease = Math.max(G.ease, 0.3);   // 불이 나간 직후에는 조금 느슨하게 시작한다
   // 끝방에서 로비까지 가는 길의 형광등만 희미하게 남고 나머지는 꺼진다. 방 모니터도 다 꺼진다.
   const path = navPath(LEVEL.gun.x, LEVEL.gun.z, 16.5, 29.2);
   const gx = LEVEL.gun.x, gz = LEVEL.gun.z;
@@ -5044,14 +5107,23 @@ function startEvent() {
   later(5.2, () => { if (G.event && G.state === 'play') burstRoom({ lie: true, min: 4, max: 14 }); });
   for (const p of live) if (p.state === 'idle') notice(p, rand(0.6, 2.2));
 }
+// 문까지 걸어갈 거리 (m)
+function exitDist() {
+  if (PL.z > DOOR.z - 0.6) return 0;
+  const k = navIdx(DOOR.x, DOOR.z - 1);
+  return NAV.dist[k] >= 0 ? NAV.dist[k] * 0.25 : G.near;
+}
 function eventTick(dt) {
   if (!G.event) return;
   G.eventT += dt;
   if (G.state !== 'play') return;
   let alive = 0; for (const p of live) if (p.state !== 'dying') alive++;
   G.spawnAcc += dt;
-  const every = G.eventT < 10 ? 1.2 : 0.95;
-  if (G.spawnAcc > every && alive < MAX_EVENT && G.eventT > 2.4) { G.spawnAcc = 0; spawnHidden(); }
+  // 시간이 아니라 나아간 만큼 나온다: 제자리에서 버티면 잦아들고, 문 쪽으로 갈수록 또 튀어나온다
+  G.near = Math.min(G.near, exitDist());
+  const every = (G.eventT < 10 ? 1.3 : 1.05) + 0.9 * G.ease;
+  const quota = 5 + (G.far - G.near) * 0.5 + G.eventT * 0.2;
+  if (G.spawnAcc > every && G.spawned < quota && alive < Math.round(lerp(MAX_EVENT, 7, G.ease)) && G.eventT > 2.4) { G.spawnAcc = 0; if (spawnHidden()) G.spawned++; }
   G.chorusT -= dt;
   if (G.chorusT <= 0 && G.eventT > 3) {
     G.chorusT = rand(0.8, 1.8);
@@ -5082,10 +5154,15 @@ function doorsTick(dt) {
 }
 
 // ── 붙잡힘 ──
+// 몰려오는 정도를 하는 만큼 맞춘다: 잘 버티면 처음 만든 그대로 몰려오고, 자꾸 붙잡혀 있으면 덜 몰려온다 (0 그대로 ~ 1 가장 느슨하게)
+const EASE0 = 0.4;
+function easeTick(dt) { G.ease = clamp(G.ease + dt * (PL.pressure > 0.1 ? PL.pressure * 0.5 : -0.02), 0, 1); }
 function pressureTick(dt) {
   const n = PL.clingers.length;
-  if (n) PL.pressure += dt * (0.1 + 0.12 * (n - 1));
+  PL.grace = Math.max(0, PL.grace - dt);
+  if (n) PL.pressure += dt * (0.08 + 0.11 * Math.max(0, clingWeight() - 1)) * lerp(1, 0.65, G.ease);
   else PL.pressure = Math.max(0, PL.pressure - dt * 0.35);
+  easeTick(dt);
   if (PL.pressure > 0.25) {
     G.heartT -= dt;
     if (G.heartT <= 0) { G.heartT = 0.8 - PL.pressure * 0.38; sfxHeart(0.5 + PL.pressure * 0.6); }
@@ -5175,6 +5252,7 @@ function hudAmmo(pop) {
 let hitT = 0;
 function hitMarker(kill) {
   els.hitm.classList.toggle('kill', kill);
+  els.hitm.style.left = TAP.on ? TAP.x + 'px' : ''; els.hitm.style.top = TAP.on ? TAP.y + 'px' : '';
   els.hitm.classList.remove('go'); void els.hitm.offsetWidth; els.hitm.classList.add('go');
   sfxHitTick(kill);
 }
@@ -5249,7 +5327,7 @@ function threatTick(dt) {
 }
 let lastSpread = -1, lastPrompt = '', objShown = '', lastVig = -1, lastKnife = null, lastRun = false, lastStickRun = false, lastKills = -1;
 const stickBox = $('stick');
-let lastLockHint = false;
+let lastLockHint = false, lastOver = false, tapHint = 5;
 function hudTick(dt = 1 / 60) {
   if (!crowdCaption.hidden && (G.state !== 'play' || G.t >= crowdCaptionEnd)) crowdCaption.hidden = true;
   threatTick(dt);
@@ -5266,6 +5344,9 @@ function hudTick(dt = 1 / 60) {
   if (sp !== lastSpread) { els.xhair.style.setProperty('--s', sp + 'px'); lastSpread = sp; }
   const knife = PL.clingers.length > 0;
   if (knife !== lastKnife) { lastKnife = knife; els.xhair.classList.toggle('knife', knife); els.fire.classList.toggle('knife', knife); els.fire.classList.toggle('pulse', knife); }
+  // 휴대폰: 조준점이 다가오는 사람 위에 있으면 빨갛게
+  const overV = IS_TOUCH && TAP.over;
+  if (overV !== lastOver) { lastOver = overV; els.xhair.classList.toggle('on', overV); }
   const runV = PL.run > 0.5 && !knife;
   if (runV !== lastRun) { lastRun = runV; els.xhair.classList.toggle('run', runV); }
   // 스틱 손잡이는 실제로 달리고 있을 때만 노랗게 (붙잡혀서 못 달릴 땐 흰색)
@@ -5278,17 +5359,26 @@ function hudTick(dt = 1 / 60) {
     if (WEP.cur === 'pistol' && ps.reloadT <= 0 && pistolLoaded() === 0) pr = ps.res > 0 ? (IS_TOUCH ? FHLocale.t('재장전') : FHLocale.t('R 재장전')) : (WEP.hasShotgun && WEP.shotgun.mag + WEP.shotgun.res > 0 ? '' : FHLocale.t('탄약 없음'));
     if (WEP.cur === 'shotgun' && WEP.shotgun.mag === 0 && WEP.shotgun.reloadT <= 0) pr = WEP.shotgun.res > 0 ? (IS_TOUCH ? FHLocale.t('재장전') : FHLocale.t('R 재장전')) : '';
   }
+  // 휴대폰: 처음 다가오는 사람이 보이면 쏘는 법을 알려 준다 (두 번 쏴 봤거나 5초 보여 줬으면 그만)
+  if (!pr && IS_TOUCH && G.state === 'play' && TAP.count < 2 && tapHint > 0 && !PL.clingers.length && live.some((p) => p.state === 'chase' && p.los && Math.hypot(p.x - PL.x, p.z - PL.z) < 9 && inView(p.x, p.z))) { pr = FHLocale.t('다가오는 사람을 톡!'); tapHint -= dt; }
   if (pr !== lastPrompt) { lastPrompt = pr; els.prompt.textContent = pr; els.prompt.hidden = !pr; }
   const v = Math.round(clamp(PL.pressure, 0, 1) * (0.75 + 0.25 * Math.sin(G.t * 9)) * 100) / 100;
   if (v !== lastVig) { lastVig = v; els.vig.style.opacity = v; els.vig.style.visibility = v > 0 ? 'visible' : 'hidden'; }
   // 목표 화살표
   let tx = null, tz = null, key = '';
   if (G.state === 'play') {
-    if (!G.event) { tx = LEVEL.gun.x; tz = LEVEL.gun.z; key = 'gun'; }
+    const gd = LEVEL.gunDoor;
+    if (!G.event) {
+      if (!DOORS.inner.open) { tx = DOOR.x; tz = DOOR.z; }
+      else if (gd.a < 0.9) { tx = gd.cx - gd.n[0] * 0.8; tz = gd.cz - gd.n[1] * 0.8; }
+      else { tx = LEVEL.gun.x; tz = LEVEL.gun.z; }
+      key = 'gun';
+    }
     else if (PL.z < DOOR.z + 0.4) { tx = DOOR.x; tz = DOOR.z + 0.6; key = 'door'; }
     else { tx = FRONT.x; tz = FRONT.z; key = 'front'; }
   }
-  const show = key && Math.hypot(tx - PL.x, tz - PL.z) > 2.2;
+  const show = key && Math.hypot(tx - PL.x, tz - PL.z) > (key === 'gun' ? 1 : 2.2);
+  if (show) { const w = guideTo(tx, tz, key); tx = w.x; tz = w.z; }
   if (!show) { if (!els.obj.hidden) els.obj.hidden = true; objShown = ''; }
   else {
     if (els.obj.hidden || objShown !== key) { els.obj.hidden = false; els.obj.classList.remove('in'); void els.obj.offsetWidth; els.obj.classList.add('in'); objShown = key; }
@@ -5443,7 +5533,8 @@ function resetWorld() {
   stopAllVoices(); threatReset();
   LATER.length = 0; noticeTok++; els.notice.hidden = true;
   clearCrowd(); clearDecals(); clearPts();
-  for (const a of LEVEL.ammo) { a.taken = false; a.m.visible = true; }
+  for (const a of LEVEL.ammo) { a.taken = !!a.drop; a.m.visible = !a.drop; }
+  DROP.t = 0;
   LEVEL.gun.taken = false; LEVEL.gun.m.visible = true; LEVEL.gun.spark.visible = true;
   DOORS.inner.open = false; DOORS.inner.a = 0; DOORS.inner.target = 0; DOORS.inner.obj.rotation.y = 0;
   DOORS.inner.wall.off = false; DOORS.innerOpenWall.off = true; DOORS.strip.visible = true; DOORS.pool.visible = true;
@@ -5453,7 +5544,8 @@ function resetWorld() {
   sfxDragAllStop();
   resetLights();
   playerReset(); weaponsReset();
-  Object.assign(G, { t: 0, playT: 0, kills: 0, event: false, eventT: 0, spawnAcc: 0, overT: 0, exitT: 0, sensorT: -1, heartT: 0, chorusT: 0, navT: 0, ending: false, sweep: [], said: false, rattleT: 0 });
+  Object.assign(G, { t: 0, playT: 0, kills: 0, event: false, eventT: 0, spawnAcc: 0, overT: 0, exitT: 0, sensorT: -1, heartT: 0, chorusT: 0, navT: 0, ease: EASE0, ending: false, sweep: [], said: false, rattleT: 0 });
+  GUIDE.t = 0;
   lastKills = -1;
   $('swap').hidden = true;
   $('say').hidden = true; $('result').hidden = true;
@@ -5592,16 +5684,35 @@ window.addEventListener('keyup', (e) => {
 });
 window.addEventListener('blur', releaseInputs);
 
-// 터치: 왼쪽은 손가락 닿은 자리에 생기는 스틱, 오른쪽은 끌어서 둘러보기
+// 터치: 왼쪽은 손가락 닿은 자리에 생기는 스틱, 오른쪽은 끌면 둘러보기 · 사람을 톡 누르면 그 자리로 쏘기
+const TAP = makeTapAim({
+  THREE, camera, live, player: PL, input: INPUT, headR: C.HEAD_R * 0.98, losClear, now: () => G.t,
+  shoot(empty) { if (empty && WEP.cur !== 'pistol' && !PL.clingers.length) return; tryFire(); },   // 빈 데를 눌러 센 무기를 버리지 않게
+});
 const releaseTouch = bindRoomTouch({
   canvas, stickEl: $('stick'), fireEl: $('fire'), input: INPUT, player: PL,
   getSensitivity: () => SENS, onTouch: () => setTouch(true),
   skipIntro: () => { if (G.state !== 'door') return false; skipDoor(); return true; },
-  canPlay: () => G.state === 'play' && !PAUSED, fireNow: tryFire,
+  canPlay: () => G.state === 'play' && !PAUSED, fireNow: tryFire, tap: TAP,
 });
 // 뒤돌기 (바이오하자드 퀵턴): 0.24초 동안 180도
-const QT = { t: 0, from: 0 };
-function quickTurn() { if (G.state !== 'play' || QT.t > 0) return; QT.t = 0.24; QT.from = PL.yaw; }
+// 화면 밖에서 다가오는 사람이 있으면 그중 가장 가까운 사람 쪽으로, 없으면 정반대로 돈다
+const QT = { t: 0, from: 0, turn: Math.PI, dur: 0.24 };
+function quickTurn() {
+  if (G.state !== 'play' || QT.t > 0) return;
+  const half = Math.atan(Math.tan(camera.fov * Math.PI / 360) * camera.aspect) * 0.9;
+  let turn = Math.PI, bd = 6.5;
+  for (const p of live) {
+    if (p.state !== 'chase') continue;
+    const dx = p.x - PL.x, dz = p.z - PL.z, d = Math.hypot(dx, dz);
+    if (d >= bd) continue;
+    const a = wrapAngle(Math.atan2(-dx, -dz) - PL.yaw);
+    if (Math.abs(a) < half) continue;
+    if (!p.los) { const k = navIdx(p.x, p.z); if (k < 0 || NAV.dist[k] < 0 || NAV.dist[k] * 0.25 > 7.5) continue; }
+    bd = d; turn = a;
+  }
+  QT.from = PL.yaw; QT.turn = turn; QT.t = QT.dur = 0.12 + 0.12 * Math.abs(turn) / Math.PI;
+}
 for (const [id, fn] of [['reload', () => startReload()], ['swap', () => switchWeapon()], ['turn', () => quickTurn()]]) {
   const el = $(id);
   el.addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); el.classList.add('down'); if (G.state === 'play' && !PAUSED) fn(); });
@@ -5636,8 +5747,14 @@ function tick(dt) {
     const turn = (KEYS.has('ArrowLeft') ? 1 : 0) - (KEYS.has('ArrowRight') ? 1 : 0);
     keyTurnT = turn ? keyTurnT + dt : 0;
     if (turn) PL.yaw += turn * 2.6 * SENS * Math.min(1, 0.35 + keyTurnT * 2.6) * dt;
-    if (QT.t > 0) { QT.t = Math.max(0, QT.t - dt); PL.yaw = QT.from + Math.PI * easeInOutSine(1 - QT.t / 0.24); }
+    if (QT.t > 0) { QT.t = Math.max(0, QT.t - dt); PL.yaw = QT.from + QT.turn * easeInOutSine(1 - QT.t / QT.dur); }
   } else QT.t = 0;
+  if (G.state === 'play') {
+    TAP.tick(dt);
+    // 휴대폰: 걸어가는 동안 시선이 바닥이나 천장에 남아 있으면 천천히 앞을 본다
+    INPUT.lookIdle += dt;
+    if (IS_TOUCH && INPUT.lookIdle > 0.9 && !TAP.on && Math.hypot(INPUT.stick.x, INPUT.stick.z) > 0.3) PL.pitch = approach(PL.pitch, -0.04, 1.3, dt);
+  } else TAP.cancel();
   playerMove(dt, G.state === 'play');
   weaponTick(dt);
   doorsTick(dt);
