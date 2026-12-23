@@ -497,8 +497,8 @@ if (!window.CSS || !CSS.supports || !CSS.supports('touch-action', 'pan-x pan-y')
 <link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2064%2064%27%3E%3Ccircle%20cx%3D%2732%27%20cy%3D%2734%27%20r%3D%2727%27%20fill%3D%27%23ffdcc6%27%20stroke%3D%27%231f1a24%27%20stroke-width%3D%273%27/%3E%3Cpath%20d%3D%27M6%2030C6%2012%2020%205%2033%205s26%208%2025%2025c-6-9-16-12-27-12S12%2021%206%2030z%27%20fill%3D%27%231c1519%27/%3E%3Cellipse%20cx%3D%2722%27%20cy%3D%2735%27%20rx%3D%277%27%20ry%3D%278.5%27%20fill%3D%27%233a1f12%27/%3E%3Cellipse%20cx%3D%2742%27%20cy%3D%2735%27%20rx%3D%277%27%20ry%3D%278.5%27%20fill%3D%27%233a1f12%27/%3E%3Ccircle%20cx%3D%2719.5%27%20cy%3D%2731.5%27%20r%3D%273%27%20fill%3D%27%23fff%27/%3E%3Ccircle%20cx%3D%2739.5%27%20cy%3D%2731.5%27%20r%3D%273%27%20fill%3D%27%23fff%27/%3E%3Ccircle%20cx%3D%2724.5%27%20cy%3D%2738.5%27%20r%3D%271.4%27%20fill%3D%27%23fff%27/%3E%3Ccircle%20cx%3D%2744.5%27%20cy%3D%2738.5%27%20r%3D%271.4%27%20fill%3D%27%23fff%27/%3E%3Cpath%20d%3D%27M26%2047q6%205%2012%200%27%20fill%3D%27none%27%20stroke%3D%27%238c3a3a%27%20stroke-width%3D%272.6%27%20stroke-linecap%3D%27round%27/%3E%3Ccircle%20cx%3D%2713%27%20cy%3D%2744%27%20r%3D%274%27%20fill%3D%27%23ff9db0%27%20opacity%3D%27.7%27/%3E%3Ccircle%20cx%3D%2751%27%20cy%3D%2744%27%20r%3D%274%27%20fill%3D%27%23ff9db0%27%20opacity%3D%27.7%27/%3E%3Ccircle%20cx%3D%2747%27%20cy%3D%2724%27%20r%3D%271.8%27%20fill%3D%27%23d3122c%27/%3E%3Ccircle%20cx%3D%2751%27%20cy%3D%2728%27%20r%3D%271.1%27%20fill%3D%27%23d3122c%27/%3E%3C/svg%3E">
 
 <title>친구하자드</title>
-<script src="./stage-link.js"></script>
-<script src="./lang.js?v=webgl1"></script>
+<script src="./stage-link.js?esteem=1"></script>
+<script src="./lang.js?v=esteem1"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Noto+Sans+KR:wght@500;700;900&family=Noto+Serif+KR:wght@400;700;900&display=swap">
@@ -744,6 +744,7 @@ body { font-family: var(--font-sans); word-break: keep-all; overflow-wrap: anywh
 /* 갇힌 동료를 가리키는 화살표 */
 #arrow { position: absolute; left: 0; top: 0; width: 44px; height: 44px; margin: -22px 0 0 -22px; will-change: transform; filter: drop-shadow(0 3px 0 rgba(31, 26, 36, 0.28)); }
 #arrow svg { width: 100%; height: 100%; display: block; }
+#arrow.lab svg path:first-child { fill: #41d6c7; }
 #arrow.sauna svg path:first-child { fill: #ef9564; }
 #arrow.sauna::after { content: "♨"; position: absolute; inset: 12px 0 auto; color: #59271e; text-align: center; font: bold 16px/1 sans-serif; transform: rotate(var(--upright)); }
 #arrow.urgent svg path:first-child { fill: #e72036; }
@@ -3980,6 +3981,62 @@ const SAUNA = {
 };
 SAUNA.group.visible = false;
 scene.add(SAUNA.group);
+// 찜질방을 지나 다시 거리에서 보낸 시간만 센다.
+const LAB_DELAY = 25;
+const LAB = {
+  on: false, used: false, due: Infinity, x: 0, z: 0, dx: 0, fade: 1,
+  group: new THREE.Group(), mats: [], arrow: { x: 0, z: 0, hy: 2.1, state: 'house' },
+};
+LAB.group.visible = false;
+scene.add(LAB.group);
+function buildLabFront() {
+  const g = LAB.group, front = HD / 2;
+  function add(geo, x, y, z, col) {
+    const mat = col.isMaterial ? col : toon(col);
+    const part = new THREE.Mesh(geo, mat);
+    part.position.set(x,y,z); part.castShadow = true; g.add(part); LAB.mats.push(mat);
+    return part;
+  }
+  const box = (w,h,d,...a) => add(new THREE.BoxGeometry(w,h,d), ...a);
+  const drum = (r,h,y,col) => add(new THREE.CylinderGeometry(r,r,h,20),0,y,-.35,col);
+  box(HW,HH,HD,0,HH/2,0,'#b2cace');
+  box(HW+.1,.32,HD+.08,0,.16,0,'#395870');
+  box(HW+.32,.24,HD+.3,0,HH,0,'#315a6a');
+  for (const sign of [-1,1]) box(.33,HH,.17,sign*2.88,HH/2,front,'#eef2e8');
+  for (let i=0;i<3;i++) {
+    box(.69,1.18,.11,.44+.75*i,1.4,front,'#315363');
+    box(.58,1.06,.07,.44+.75*i,1.4,front+.081,'#7db3c1');
+  }
+  box(1.65,2.18,.09,DOOR_OFF,1.09,front+.04,'#16364c');
+  for (let i of [-1,1]) {
+    box(.68,1.99,.05,DOOR_OFF+i*.36,1.02,front+.11,'#ffecb4');
+    box(.05,.47,.08,DOOR_OFF+i*.15,1,front+.15,'#375165');
+  }
+  box(1.92,.08,.60,DOOR_OFF,.04,front+.18,'#6f8393');
+  drum(1.51,3.9,4.85,'#8da6b4');
+  for (let i=0;i<3;i++) drum(1.56,.23,3.51+i*1.14,'#284d61');
+  drum(2.32,.39,6.57,'#35697b'); drum(2.16,1.21,7.31,'#305069');
+  for (let i=0;i<14;i++) {
+    const a=i*TAU/14;
+    box(.85,.84,.06,2.13*Math.sin(a),7.3,2.13*Math.cos(a)-.35,'#b7eeec').rotation.y=a;
+  }
+  drum(2.32,.27,7.98,'#f4f2df'); drum(1.0,.55,8.37,'#587f93');
+  drum(.067,1.68,9.29,'#223550');
+  add(new THREE.SphereGeometry(.135,10,8),0,10.12,-.35,'#ed493b');
+  const c = cnv(960,160), ctx = c.getContext('2d');
+  ctx.fillStyle='#155565'; ctx.fillRect(0,0,960,160);
+  ctx.strokeStyle='#7dedda'; ctx.lineWidth=6; ctx.strokeRect(7,7,946,146);
+  ctx.textAlign='center'; ctx.textBaseline='middle'; ctx.fillStyle='#fff';
+  ctx.font='900 100px "Noto Sans KR", sans-serif'; ctx.fillText(FHLocale.t('자존감 연구소'),480,84,880);
+  add(new THREE.PlaneGeometry(5.15,.8),-.32,2.751,front+.53,new THREE.MeshBasicMaterial({map:texOf(c)})).rotation.x=-.60;
+}
+function placeLab(x,z) {
+  if (!LAB.group.children.length) buildLabFront();
+  Object.assign(LAB,{on:true, x,z,dx:x+DOOR_OFF});
+  LAB.group.position.set(x,0,z); LAB.group.visible=true;
+  Object.assign(LAB.arrow,{x:LAB.dx,z:z+HD/2+.315,hy:1.15});
+  for (const p of live) houseCollide(p,.4);
+}
 function buildSaunaFront() {
   const g = SAUNA.group;
   function box(w, h, d, x, y, z, color) {
@@ -4017,17 +4074,17 @@ function placeSauna(x, z) {
   SAUNA.on = true; SAUNA.group.visible = true; SAUNA.group.position.set(x, 0, z);
   for (const p of live) houseCollide(p, 0.4);
 }
-function animateSauna(dt) {
-  if (!SAUNA.on) return;
-  const blocked = houseBlocks(ME.x, 1.2, ME.z, 0.3, HH + 0.55, SAUNA);
+function animateAnnex(dt, building, height) {
+  if (!building.on) return;
+  const blocked = houseBlocks(ME.x, 1.2, ME.z, 0.3, height, building);
   const target = BD.roomT >= 0 ? 0 : blocked ? 0.2 : 1;
-  const next = approach(SAUNA.fade, target, 9, dt);
-  SAUNA.fade = Math.abs(next - target) < 0.005 ? target : next;
-  SAUNA.group.visible = SAUNA.fade > 0.02;
-  for (const m of SAUNA.mats) {
-    const transparent = SAUNA.fade < 1;
+  const next = approach(building.fade, target, 9, dt);
+  building.fade = Math.abs(next - target) < 0.005 ? target : next;
+  building.group.visible = building.fade > 0.02;
+  for (const m of building.mats) {
+    const transparent = building.fade < 1;
     if (m.transparent !== transparent) { m.transparent = transparent; m.depthWrite = !transparent; m.needsUpdate = true; }
-    m.opacity = SAUNA.fade;
+    m.opacity = building.fade;
   }
 }
 const HOUSE_OUT = outlineMat();
@@ -4150,7 +4207,7 @@ for (const m of HOUSE.mats) { if (m.transparent) { m.userData.alwaysTr = true; m
 // 동그라미(사람)를 집 벽 밖으로 밀어냄. 밀렸으면 벽의 바깥 방향을 돌려준다
 const _hn = { x: 0, z: 0 };
 function houseCollide(o, r) {
-  return collideBuilding(o, r, HOUSE) || (SAUNA.on && collideBuilding(o, r, SAUNA));
+  return collideBuilding(o, r, HOUSE) || (SAUNA.on && collideBuilding(o, r, SAUNA)) || (LAB.on && collideBuilding(o, r, LAB));
 }
 function collideBuilding(o, r, H) {
   if (!H.on) return null;
@@ -4173,7 +4230,7 @@ function collideBuilding(o, r, H) {
 // 총알은 집 벽을 뚫지 못한다: 벽까지의 거리 (안 맞으면 Infinity)
 function houseRayT(ox, oz, dx, dz) {
   const t = buildingRayT(ox, oz, dx, dz, HOUSE);
-  return SAUNA.on ? Math.min(t, buildingRayT(ox, oz, dx, dz, SAUNA)) : t;
+  return Math.min(t, buildingRayT(ox, oz, dx, dz, SAUNA), buildingRayT(ox, oz, dx, dz, LAB));
 }
 function buildingRayT(ox, oz, dx, dz, H) {
   if (!H.on) return Infinity;
@@ -4201,10 +4258,11 @@ function houseBlocks(x, y, z, pad, top, H = HOUSE) {
 function houseHides(x, y, z) {
   const H = HOUSE;
   return (H.on && H.group.visible && H.fade >= 0.6 && houseBlocks(x, y, z, -0.1, HH + ROOF_UP * 0.6)) ||
-    (SAUNA.on && SAUNA.fade >= 0.6 && houseBlocks(x, y, z, -0.1, HH, SAUNA));
+    (SAUNA.on && SAUNA.fade >= 0.6 && houseBlocks(x, y, z, -0.1, HH, SAUNA)) ||
+    (LAB.on && LAB.fade >= .6 && houseBlocks(x,y,z,-.1,10.3,LAB));
 }
 function nearBuilding(H, x, z, m) { return H.on && Math.abs(x - H.x) < HW / 2 + m && Math.abs(z - H.z) < HD / 2 + m; }
-function houseNear(x, z, m) { return nearBuilding(HOUSE, x, z, m) || nearBuilding(SAUNA, x, z, m); }
+function houseNear(x, z, m) { return nearBuilding(HOUSE, x, z, m) || nearBuilding(SAUNA, x, z, m) || nearBuilding(LAB, x, z, m); }
 // 벽에 막힌 사람은 막힌 면을 따라 쫓는 사람이 있는 쪽 모서리로 돌아간다 (모서리에 닿으면 다시 곧장)
 function houseSlide(p, hx, hz) {
   const n = houseCollide(p, 0.3);
@@ -6665,6 +6723,10 @@ function updateArrow() {
   if (guest && !urgent && !G.trapped && !(SAUNA.on && !SAUNA.used && G.playT < SAUNA.due + 5)) {
     a = guest; want = true;
   }
+  if (G.state === 'play' && LAB.on && !LAB.used && !urgent && !G.trapped) {
+    a = LAB.arrow; want = true;
+  }
+  arrowEl.classList.toggle('lab', want && a === LAB.arrow);
   arrowEl.classList.toggle('sauna', want && a === SAUNA.arrow);
   rescueNoticeEl.hidden = !urgent;
   arrowEl.classList.toggle('urgent', urgent);
@@ -8714,6 +8776,7 @@ function resetWorld() {
   G.stick.x = G.stick.z = 0;
   weaponEl.classList.remove('knife', 'pulse', 'down');
   SAUNA.on = SAUNA.used = SAUNA.group.visible = false; SAUNA.due = Infinity; SAUNA.fade = 1;
+  LAB.on = LAB.used = LAB.group.visible = false; LAB.due = Infinity; LAB.fade = 1;
   houseHide(); sgReset(); ME.turn = ME.turnTo = 0;
   backHintEl.hidden = true;
   bdayReset();
@@ -8948,11 +9011,19 @@ function houseUpdate(dt) {
     placeSauna(x, z);
     const link = document.createElement('link'); link.rel = 'prefetch'; link.href = './jjimjil.html' + location.search; document.head.appendChild(link);
   }
+  if (G.state === 'play' && SAUNA.used && !LAB.on && !LAB.used && G.playT >= LAB.due && allFriendsJoined()) {
+    const x = ME.x + (ME.x < SAUNA.x ? -6 : 6);
+    let z = ME.z - 18;
+    while (houseNear(x,z,7)) z -= HD + 6;
+    placeLab(x,z);
+    const link = document.createElement('link');
+    link.rel = 'prefetch'; link.href = './esteem.js'; document.head.appendChild(link);
+  }
   if (!H.on) return;
   if (H.enter) { enterTick(dt); return; }
   // 문 앞에서 문 쪽으로 밀면 들어간다 (붙잡혀 있을 때, 하이파이브 중에는 안 됨)
   if (G.state === 'play' && G.ctrl && !ME.clingers.length && !ME.five && G.input.z < -0.35) {
-    const entrance = H.used ? SAUNA : H;
+    const entrance = !H.used ? H : SAUNA.used ? LAB : SAUNA;
     const distance = ME.z - (entrance.z + HD / 2);
     if (entrance.on && !entrance.used && distance >= 0 && distance < 0.62 && Math.abs(ME.x - entrance.dx) < 0.48) startEnterHouse(entrance);
   }
@@ -9020,12 +9091,17 @@ function goInside() {
     streetPal: streetPal?.save(),
     face: faceBloodN, shirt: shirtBloodN, bday: { left: BD.left, ready: BD.ready },
   };
-  const sauna = HOUSE.enter.entrance === SAUNA;
-  if (sauna) {
-    main.houseOffset = { x: HOUSE.x - SAUNA.x, z: HOUSE.z - SAUNA.z };
+  const destination = HOUSE.enter.entrance;
+  const sauna = destination === SAUNA, lab = destination === LAB;
+  if (lab) {
+    main.saunaOffset = { x: SAUNA.x - LAB.x, z: SAUNA.z - LAB.z };
+    main.rockets = streetRocket.rounds;
+  }
+  if (sauna || lab) {
+    main.houseOffset = { x: HOUSE.x - destination.x, z: HOUSE.z - destination.z };
     main.shells = SG.on ? SG.shells : 0;
   }
-  const to = sauna ? 'jjimjil' : 'gosiwon';
+  const to = lab ? 'esteem' : sauna ? 'jjimjil' : 'gosiwon';
   FHStage.send({ dir: 'in', to, kills: G.kills, main });
   stopAllVoices(); musicStop(true);
   G.paused = true;
@@ -9062,12 +9138,19 @@ function setupReturn(L) {
   G.kills = Math.max(0, L.kills | 0); killEl.textContent = G.kills;
   G.movedOnce = G.firedOnce = G.stabbedOnce = true;
   // 집은 등 뒤에, 문은 열린 채로
-  const fromSauna = L.from === 'jjimjil';
+  const fromLab = L.from === 'esteem', fromSauna = L.from === 'jjimjil' || fromLab;
   const doorX = -DOOR_OFF, doorZ = -HD / 2 - 0.55;
   if (fromSauna) {
     const offset = m.houseOffset;
     housePlace(doorX + (Number.isFinite(offset?.x) ? offset.x : -9), doorZ + (Number.isFinite(offset?.z) ? offset.z : 18));
-    placeSauna(doorX, doorZ); SAUNA.used = true;
+    if (fromLab) {
+      placeSauna(doorX + m.saunaOffset.x, doorZ + m.saunaOffset.z);
+      placeLab(doorX, doorZ); LAB.used = true;
+    } else {
+      placeSauna(doorX, doorZ);
+      LAB.due = G.playT + LAB_DELAY;
+    }
+    SAUNA.used = true;
   } else {
     housePlace(doorX, doorZ);
     HOUSE.returnedAt = G.playT;
@@ -9204,7 +9287,7 @@ function animate(dt) {
   meAnimate(dt);
   alliesAnimate(dt);
   streetPal?.groupFX();
-  houseAnimate(dt); animateSauna(dt);
+  houseAnimate(dt); animateAnnex(dt, SAUNA, HH + .55); animateAnnex(dt, LAB, 10.3);
   sgAnimate(dt);
   fxUpdate(dt);
   bdayAnimate(dt);
@@ -9827,7 +9910,7 @@ function buildStreetPal() {
   }
   function arrow(){
     if(!active()||E.state!=='wait')return null;
-    const door=(HOUSE.on&&!HOUSE.used)||(SAUNA.on&&!SAUNA.used);
+    const door=(HOUSE.on&&!HOUSE.used)||(SAUNA.on&&!SAUNA.used)||(LAB.on&&!LAB.used);
     return !door||E.t<6||distance(ME,E)<4||E.t%8<4 ? E : null;
   }
 

@@ -35,7 +35,11 @@ const FHStage = (() => {
     if (state?.v !== 1 || !Number.isFinite(state.at)) return false;
     const age = Date.now() - state.at;
     if (age < 0 || age >= ageLimit || !Number.isFinite(state.main?.playT) || !Array.isArray(state.main.allies)) return false;
-    if (!room) return state.dir === 'out' && (state.from === 'gosiwon' || state.from === 'jjimjil');
+    const main = state.main;
+    const offset = p => Number.isFinite(p?.x) && Number.isFinite(p?.z);
+    const lab = main.allies.length === 4 && offset(main.houseOffset) && offset(main.saunaOffset);
+    if (!room) return state.dir === 'out' && (state.from === 'gosiwon' || state.from === 'jjimjil' || (state.from === 'esteem' && lab));
+    if (room === 'esteem' && !lab) return false;
     if (state.dir !== 'in' || state.to !== room) return false;
     // 찜질방은 고시원을 나온 뒤 네 친구가 모두 합류했을 때만 열린다.
     return room !== 'jjimjil' || (state.main.houseOffset && state.main.allies.length === 4);
