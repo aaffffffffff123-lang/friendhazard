@@ -775,7 +775,7 @@ body:not(.touch) #touchUI { display: none; }
   setTimeout(function () { if (!window.__fhReady) { var e = document.getElementById('err'); e.hidden = false; e.textContent = FHLocale.t('3D 화면을 불러오지 못했습니다. 인터넷 연결을 확인하고 새로고침해 주세요.'); } }, 15000);
 </script>
 <script type="module">
-import { bindRoomTouch, makeTapAim } from './room-touch.js?v=tap1';
+import { bindRoomTouch, makeTapAim, tapButton } from './room-touch.js?v=tap2';
 import { makeSfxBank, makeSweeper, recordLoop, glide, softCeiling, makeLagWatch } from './sfx-bank.js';
 import { glGuard } from './gl-guard.js';
 import { rocketWarheadGeo, buildRocketModel } from './rocket-model.js';
@@ -6930,6 +6930,9 @@ canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); }, fals
 canvas.addEventListener('webglcontextrestored', () => { LF.tex.needsUpdate = true; TINT.tex.needsUpdate = true; for (const s of SIGN_TEX) s.t.needsUpdate = true; for (const t of Object.values(TEX)) if (t && t.isTexture) t.needsUpdate = true; lfFlush(); }, false);
 $('resume').addEventListener('click', resumePlay);
 $('pauseBtn').addEventListener('click', () => { if (G.state === 'play') setPaused(true); });
+// 걸으면서도 (다른 손가락이 화면에 닿아 있어도) 눌리게
+tapButton($('pauseBtn'), () => { if (G.state === 'play') setPaused(true); });
+tapButton($('resume'), resumePlay);
 $('restart').addEventListener('click', goMainTitle);
 const sensEl = $('sens'), sensVal = $('sensVal');
 sensEl.value = SENS; sensVal.textContent = SENS.toFixed(2);
@@ -6996,6 +6999,7 @@ window.addEventListener('blur', releaseInputs);
 const TAP = makeTapAim({
   THREE, camera, live, player: PL, input: INPUT, headR: C.HEAD_R * 0.98, losClear, now: () => G.t,
   shoot(empty) { if (empty && WEP.cur !== 'pistol' && !PL.clingers.length) return; tryFire(); },   // 빈 데를 눌러 센 무기를 버리지 않게
+  dropShot: () => { WEP.fireQ = 0; }, heavy: () => WEP.cur !== 'pistol',
 });
 const releaseTouch = bindRoomTouch({
   canvas, stickEl: $('stick'), fireEl: $('fire'), input: INPUT, player: PL,
@@ -7033,7 +7037,7 @@ $('again').addEventListener('click', goMainTitle);
 // 현관 앞: 아무 데나 누르면 (손가락은 뗄 때 눌린 걸로 쳐야 휴대폰 소리가 켜진다)
 $('gate').addEventListener('click', (e) => { e.preventDefault(); gateOpen(); });
 // 화면을 돌리면 잡고 있던 손가락은 놓은 걸로 (스틱이 엉뚱한 자리에 남지 않게)
-let lastPortrait = VH > VW;
+let lastPortrait = window.innerHeight > window.innerWidth;
 window.addEventListener('resize', () => { const p = VH > VW; if (p !== lastPortrait) { lastPortrait = p; releaseInputs(); } });
 function skipDoor() {
   if (G.state !== 'door' || DS.t > 4.0) return;
