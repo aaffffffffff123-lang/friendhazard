@@ -1879,7 +1879,8 @@ const cameraKeys=[
 // Only the selected encounter advances while the scope follows a rescue.
 const durations=[4.46,5.51,20.89-6.31];
 let focus=-1, frozenAt=0, followTime=0, returnFrom;
-const rescued=[false,false,false];
+// 구해 준 사람 수만큼 거리에서 옥상 저격수가 돕는다
+const rescued=[false,false,false],saved=()=>rescued.filter(Boolean).length;
 const cap=guests[1],curl=guests[0],hands=[];
 for(const n of [-1,1]){
  const ring=group(cap.R.neck,n*.121,M.HEAD_UP-.003,.343);
@@ -2153,7 +2154,7 @@ function exitRoom(){
  change('out');$('pause').hidden=true;$('menu').hidden=true;paused=false
 }
 function leave(){
- FHStage.send({dir:'out',from:'esteem',kills:count,rockets:link.main.rockets,main:link.main});
+ FHStage.send({dir:'out',from:'esteem',kills:count,saved:saved(),main:link.main});
  paused=true;release();
  location.replace('./'+location.search)
 }
@@ -2356,7 +2357,8 @@ function hud(){
  if(stage()||firing()||state==='roof'){
   const n=sin(PI*clamp((time-scorePop)/.32));
   outlined(tr('친구 요청 거절'),15,22,Math.min(13*q,W/22),snow,'left',3*q);
-  outlined(String(count),15,45+q*6,(30+n*7)*q,n>.2?gold:snow,'left',4*q)
+  outlined(String(count),15,45+q*6,(30+n*7)*q,n>.2?gold:snow,'left',4*q);
+  if(firing())outlined(tr('옥상 저격 지원')+' '+tr('{0}명',saved()),15,69+q*15,Math.min(13*q,W/22),saved()?gold:snow,'left',3*q)
  }
  speaker()
 }

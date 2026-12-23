@@ -6,8 +6,8 @@
 <meta name="color-scheme" content="only light">
 <meta name="robots" content="noindex">
 <title>친구하자드 — 자존감 연구소</title>
-<script src="./stage-link.js?esteem=1" data-room="esteem"></script>
-<script src="./lang.js?v=esteem1"></script>
+<script src="./stage-link.js?sites=1" data-room="esteem"></script>
+<script src="./lang.js?v=sites1"></script>
 <style>
 *{box-sizing:border-box;touch-action:none;overscroll-behavior:none;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
 html,body{width:100%;height:100%;margin:0;overflow:hidden;color:#252734;background:#080a0d;font:700 16px system-ui,sans-serif}
@@ -40,7 +40,7 @@ if(FHStage.entry){
  el('retry').onclick=()=>location.reload();
  el('back').onclick=()=>{
    const {main,kills}=FHStage.entry;
-   FHStage.send({dir:'out',from:'esteem',main,kills,rockets:main.rockets});
+   FHStage.send({dir:'out',from:'esteem',main,kills});
    location.replace('./'+location.search);
  };
  window.labFailure=()=>{
