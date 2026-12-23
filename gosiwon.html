@@ -766,6 +766,7 @@ body:not(.touch) #touchUI { display: none; }
 </script>
 <script type="module">
 import { bindRoomTouch } from './room-touch.js';
+import { makeSfxBank, makeSweeper, recordLoop, glide, softCeiling, makeLagWatch } from './sfx-bank.js';
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js';
 if (FHStage.entry) {
 window.__fhReady = true;
@@ -876,18 +877,25 @@ function audioInit() {
   A.master = ac.createGain(); A.master.gain.value = MUTED ? 0 : 0.95;
   A.comp = ac.createDynamicsCompressor();
   A.comp.threshold.value = -12; A.comp.knee.value = 8; A.comp.ratio.value = 4.5; A.comp.attack.value = 0.002; A.comp.release.value = 0.16;
-  A.comp.connect(A.master); A.master.connect(ac.destination);
+  const top = softCeiling(ac);
+  A.comp.connect(A.master); A.master.connect(top.input); top.output.connect(ac.destination);
   A.sfx = ac.createGain(); A.sfx.gain.value = 0.95; A.sfx.connect(A.comp);
   A.voice = ac.createGain(); A.voice.gain.value = 1.08; A.voice.connect(A.comp);
   // 좁은 실내 울림
-  A.ir = makeIR(1.5, 3.1);
+  A.ir = makeIR(1.5, 3.1, 1.0);
   A.verb = ac.createConvolver(); A.verb.buffer = A.ir;
   A.verbOut = ac.createGain(); A.verbOut.gain.value = 0.5; A.verb.connect(A.verbOut); A.verbOut.connect(A.comp);
   A.noise = makeNoise(2.5);
   A.shaper = makeCurve(2.4);
   A.shaperHard = makeCurve(4.5);
   decodeVoices();
+  recordSounds();
   if (ac.state === 'suspended') ac.resume();
+}
+// 소리 녹음은 하나씩 차례로 (문 여는 장면 동안 끝난다). 실패하면 그 소리만 그때그때 합성한다
+async function recordSounds() {
+  try { HUM.buf = await recordLoop(ac.sampleRate, 2, bakeSwap, () => humTone(A.sfx)); } catch (e) { /* 실시간 합성으로 */ }
+  await BANK.record(ac.sampleRate);
 }
 function audioPoke() {
   if (!ac || ac.state === 'running' || ac.state === 'closed') return;
@@ -904,15 +912,15 @@ function makeNoise(sec) {
   for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1;
   return b;
 }
-function makeIR(sec, decay) {
-  const n = Math.floor(ac.sampleRate * sec), b = ac.createBuffer(2, n, ac.sampleRate);
+function makeIR(sec, decay, cut = sec) {
+  const n = Math.floor(ac.sampleRate * sec), m = Math.floor(ac.sampleRate * cut), b = ac.createBuffer(2, m, ac.sampleRate);   // cut: 거의 안 들리는 꼬리를 접어 계산을 줄임
   for (let c = 0; c < 2; c++) {
     const d = b.getChannelData(c);
-    for (let i = 0; i < n; i++) {
+    for (let i = 0; i < m; i++) {
       const t = i / n;
       // 앞부분은 벽에 부딪힌 짧은 반사들
       const er = i < ac.sampleRate * 0.06 && Math.random() < 0.004 ? (Math.random() * 2 - 1) * 1.6 : 0;
-      d[i] = (Math.random() * 2 - 1) * Math.pow(1 - t, decay) * (i < 120 ? i / 120 : 1) + er;
+      d[i] = ((Math.random() * 2 - 1) * Math.pow(1 - t, decay) * (i < 120 ? i / 120 : 1) + er) * (cut < sec ? Math.min(1, (1 - i / m) / 0.3) : 1);
     }
   }
   return b;
@@ -949,23 +957,37 @@ function envAD(param, t, a, peak, d) {
   param.exponentialRampToValueAtTime(Math.max(0.0002, peak), t + a);
   param.exponentialRampToValueAtTime(0.0001, t + a + d);
 }
+// 은행에 녹음하는 동안에는 좌우·울림·먹먹함 없이 소리만 담는다 (틀 때 붙인다)
+let BAKING = false;
+const SWEEP = makeSweeper();
 function outChain(vol, pan, verb, lp) {
   const g = gainN(vol);
+  if (BAKING) { g.connect(A.sfx); return g; }
   let head = g, tail = g;
   if (lp) { const f = filt('lowpass', lp, 0.7); f.connect(g); head = f; }
   if (pan && Math.abs(pan) > 0.04 && ac.createStereoPanner) { const p = ac.createStereoPanner(); p.pan.value = clamp(pan, -1, 1); g.connect(p); tail = p; }
   tail.connect(A.sfx);
-  if (verb && verb > 0.05) { const s = gainN(verb); g.connect(s); s.connect(A.verb); }
+  const nodes = [head, g, tail];
+  if (verb && verb > 0.05) { const s = gainN(verb); g.connect(s); s.connect(A.verb); nodes.push(s); }
+  // 끝난 소리는 뽑는다. 꽂아 둔 채로 두면 아무 소리가 안 나도 엔진이 계속 계산한다.
+  if (!OFFLINE) { SWEEP.sweep(ac.currentTime); SWEEP.add(ac.currentTime, nodes); }
   return head;
+}
+// 녹음해 둔 효과음을 튼다. 아직 녹음 전이면 false → 그때만 그 자리에서 합성
+function bank(name, vol, pan, wet, lp, delay) {
+  if (OFFLINE) return false;
+  SWEEP.sweep(ac.currentTime);
+  return BANK.play(ac, A, name, vol, pan, wet, lp, delay);
 }
 let OFFLINE = false;
 const ok = () => ac && (OFFLINE || ac.state === 'running');
 // 동시에 너무 많이 울리면 휴대폰 소리 엔진이 버티지 못한다.
-const SFX_MAX = 22;
+let SFX_MAX = 16, VOICE_MAX = 4;
 const sfxEnds = [];
 let sfxWinT = -1, sfxWinN = 0;
 function sfxGate(prio, dur) {
-  if (!ok()) return false;
+  if (BAKING) return true;
+  if (!ok() || (MUTED && !OFFLINE)) return false;
   const now = ac.currentTime;
   for (let i = sfxEnds.length - 1; i >= 0; i--) if (sfxEnds[i] <= now) sfxEnds.splice(i, 1);
   if (now - sfxWinT > 0.05) { sfxWinT = now; sfxWinN = 0; }
@@ -978,9 +1000,16 @@ function sfxGate(prio, dur) {
   return true;
 }
 
+// 그래도 휴대폰이 못 따라오면: 먼저 한꺼번에 나는 소리 수를 줄이고, 또 밀리면 울림을 끈다
+let lagN = 0;
+const lagWatch = makeLagWatch(() => {
+  if (++lagN === 1) { SFX_MAX = 9; VOICE_MAX = 2; } else if (lagN === 2) A.verb.disconnect();
+});
+
 // ── 총 ──
 function sfxPistol(pan = 0) {
   if (!sfxGate(2, 0.6)) return;
+  if (bank('pistol', 1, pan * 0.5, 0.85)) return;
   const t = ac.currentTime + 0.002, r = rand(0.93, 1.07);
   const out = outChain(0.95, pan * 0.5, 0.85);
   const sh = ac.createWaveShaper(); sh.curve = A.shaper; sh.connect(out);
@@ -997,6 +1026,7 @@ function sfxPistol(pan = 0) {
 }
 function sfxShotgun() {
   if (!sfxGate(3, 0.9)) return;
+  if (bank('shotgun', 1, 0, 1)) return;
   const t = ac.currentTime + 0.002;
   const out = outChain(1.15, 0, 1.0);
   const sh = ac.createWaveShaper(); sh.curve = A.shaperHard; sh.connect(out);
@@ -1016,22 +1046,24 @@ function sfxClick(t, f, v, dur = 0.02, q = 5) {
   const o = oscN('square', f * 0.5); const g2 = gainN(0); envAD(g2.gain, t, 0.0005, 0.12, dur * 0.6);
   o.connect(g2).connect(out); o.start(t); o.stop(t + dur + 0.02);
 }
-function sfxMagOut(d = 0) { if (!sfxGate(2, 0.2)) return; const t = ac.currentTime + d; sfxClick(t, 2200, 0.45, 0.025); sfxClick(t + 0.05, 1300, 0.3, 0.04, 3); }
-function sfxMagIn(d = 0) { if (!sfxGate(2, 0.2)) return; const t = ac.currentTime + d; sfxClick(t, 1500, 0.55, 0.03, 3); sfxClick(t + 0.045, 3200, 0.5, 0.02, 7); }
-function sfxSlide(d = 0) { if (!sfxGate(2, 0.25)) return; const t = ac.currentTime + d; sfxClick(t, 2600, 0.5, 0.03, 4); sfxClick(t + 0.09, 3800, 0.65, 0.025, 8); }
+function sfxMagOut(d = 0) { if (!sfxGate(2, 0.2)) return; if (bank('magout', 1, 0, 0.12, 0, d)) return; const t = ac.currentTime + d; sfxClick(t, 2200, 0.45, 0.025); sfxClick(t + 0.05, 1300, 0.3, 0.04, 3); }
+function sfxMagIn(d = 0) { if (!sfxGate(2, 0.2)) return; if (bank('magin', 1, 0, 0.12, 0, d)) return; const t = ac.currentTime + d; sfxClick(t, 1500, 0.55, 0.03, 3); sfxClick(t + 0.045, 3200, 0.5, 0.02, 7); }
+function sfxSlide(d = 0) { if (!sfxGate(2, 0.25)) return; if (bank('slide', 1, 0, 0.12, 0, d)) return; const t = ac.currentTime + d; sfxClick(t, 2600, 0.5, 0.03, 4); sfxClick(t + 0.09, 3800, 0.65, 0.025, 8); }
 function sfxPump(d = 0) {
   if (!sfxGate(2, 0.4)) return;
+  if (bank('pump', 1, 0, 0.12, 0, d)) return;
   const t = ac.currentTime + d;
   sfxClick(t, 1100, 0.75, 0.05, 2.5); sfxClick(t + 0.02, 2600, 0.4, 0.03, 6);
   sfxClick(t + 0.2, 1400, 0.85, 0.05, 2.5); sfxClick(t + 0.215, 3400, 0.55, 0.03, 8);
 }
-function sfxShellIn(d = 0) { if (!sfxGate(2, 0.15)) return; const t = ac.currentTime + d; sfxClick(t, 1800, 0.5, 0.03, 3); sfxClick(t + 0.035, 900, 0.35, 0.04, 2); }
+function sfxShellIn(d = 0) { if (!sfxGate(2, 0.15)) return; if (bank('shell', 1, 0, 0.12, 0, d)) return; const t = ac.currentTime + d; sfxClick(t, 1800, 0.5, 0.03, 3); sfxClick(t + 0.035, 900, 0.35, 0.04, 2); }
 function sfxEmpty() { if (!sfxGate(2, 0.1)) return; sfxClick(ac.currentTime, 3000, 0.4, 0.015, 9); }
-function sfxSwitch() { if (!sfxGate(2, 0.3)) return; const t = ac.currentTime; sfxClick(t, 1700, 0.3, 0.04, 2); sfxClick(t + 0.16, 2600, 0.35, 0.03, 5); }
+function sfxSwitch() { if (!sfxGate(2, 0.3)) return; if (bank('switch', 1, 0, 0.12)) return; const t = ac.currentTime; sfxClick(t, 1700, 0.3, 0.04, 2); sfxClick(t + 0.16, 2600, 0.35, 0.03, 5); }
 let tinkBudget = 0;
 function sfxTink(v = 1, pan = 0) {
-  if (tinkBudget > 3 || !sfxGate(0, 0.17)) return;
+  if (!BAKING && tinkBudget > 3 || !sfxGate(0, 0.17)) return;
   tinkBudget++;
+  if (bank('tink', v, pan * 0.5, 0.1)) return;
   const t = ac.currentTime, r = rand(0.88, 1.12);
   const out = outChain(0.14 * v, pan * 0.5, 0.1);
   for (const [f, d, a] of [[3150, 0.16, 1], [6820, 0.07, 0.5]]) {
@@ -1042,6 +1074,7 @@ function sfxTink(v = 1, pan = 0) {
 // 벽에 박히는 소리: 석고보드 '퍽' + 부스러기
 function sfxWallHit(v = 1, pan = 0) {
   if (!sfxGate(0, 0.12)) return;
+  if (bank('wall', v, pan * 0.5, 0.25)) return;
   const t = ac.currentTime + 0.01;
   const out = outChain(0.4 * v, pan * 0.5, 0.25);
   const n = noiseN(rand(0.8, 1.1)); const bp = filt('bandpass', rand(900, 1400), 1.2); const g = gainN(0);
@@ -1066,6 +1099,7 @@ function sfxAmmo() {
 // ── 몸 ──
 function sfxFlesh(v = 1, pan = 0, lp = 0) {
   if (!sfxGate(1, 0.14)) return;
+  if (bank('flesh', v, pan * 0.5, 0.2, lp)) return;
   const t = ac.currentTime + 0.004;
   const out = outChain(0.85 * v, pan * 0.5, 0.2, lp);
   const n = noiseN(rand(0.7, 0.9)); const l = filt('lowpass', 1100, 1.4); const g = gainN(0);
@@ -1077,6 +1111,7 @@ function sfxFlesh(v = 1, pan = 0, lp = 0) {
 }
 function sfxHead(pan = 0) {
   if (!sfxGate(2, 0.2)) return;
+  if (bank('head', 1, pan * 0.5, 0.3)) return;
   const t = ac.currentTime + 0.006;
   const out = outChain(0.9, pan * 0.5, 0.3);
   // 껍질이 깨지는 '빡' + 젖은 터짐
@@ -1088,7 +1123,8 @@ function sfxHead(pan = 0) {
   const g3 = gainN(0); envAD(g3.gain, t, 0.002, 1.0, 0.13); o.connect(g3).connect(out); o.start(t); o.stop(t + 0.18);
 }
 function sfxHitTick(kill) {
-  if (!ok()) return;
+  if (!BAKING && (!ok() || (MUTED && !OFFLINE))) return;
+  if (bank(kill ? 'tickKill' : 'tick', 1, 0, 0)) return;
   const t = ac.currentTime + 0.01;
   const out = outChain(kill ? 0.3 : 0.2, 0, 0);
   const o = oscN('triangle', kill ? 1650 : 2300); const g = gainN(0); envAD(g.gain, t, 0.0008, 1, kill ? 0.07 : 0.035);
@@ -1096,6 +1132,7 @@ function sfxHitTick(kill) {
 }
 function sfxSplat(v = 1, pan = 0) {
   if (!sfxGate(0, 0.1)) return;
+  if (bank('splat', v, pan * 0.5, 0)) return;
   const t = ac.currentTime;
   const out = outChain(0.42 * v, pan * 0.5, 0.05);
   for (let i = 0; i < 2; i++) {
@@ -1106,6 +1143,7 @@ function sfxSplat(v = 1, pan = 0) {
 }
 function sfxFall(v = 1, pan = 0, lp = 0) {
   if (!sfxGate(0, 0.25)) return;
+  if (bank('fall', v, pan * 0.5, 0.15, lp)) return;
   const t = ac.currentTime;
   const out = outChain(0.8 * v, pan * 0.5, 0.15, lp);
   const o = oscN('sine', 78); o.frequency.setValueAtTime(82, t); o.frequency.exponentialRampToValueAtTime(34, t + 0.16);
@@ -1115,6 +1153,7 @@ function sfxFall(v = 1, pan = 0, lp = 0) {
 }
 function sfxStab(pan = 0, v = 1) {
   if (!sfxGate(2, 0.2)) return;
+  if (bank('stab', v, pan * 0.4, 0.2)) return;
   const t = ac.currentTime;
   const out = outChain(0.95 * v, pan * 0.4, 0.2);
   const n = noiseN(); const bp = filt('bandpass', 900, 2.4); bp.frequency.setValueAtTime(900, t); bp.frequency.exponentialRampToValueAtTime(4200, t + 0.07);
@@ -1129,6 +1168,7 @@ function sfxStab(pan = 0, v = 1) {
 }
 function sfxSwing(v = 1) {
   if (!sfxGate(1, 0.25)) return;
+  if (bank('swing', v, 0, 0)) return;
   const t = ac.currentTime;
   const out = outChain(0.42 * v, 0, 0);
   const n = noiseN(rand(0.9, 1.1)); const bp = filt('bandpass', 450, 1.6);
@@ -1139,6 +1179,7 @@ function sfxSwing(v = 1) {
 // 붙잡히는 소리: 몸이 부딪히는 '쿵' + 옷을 움켜쥐는 '부스럭' + 짧은 '헉'
 function sfxGrab(pan = 0, v = 1) {
   if (!sfxGate(v >= 1 ? 2 : 0, 0.18)) return;
+  if (bank('grab', v, pan * 0.5, 0.12)) return;
   const t = ac.currentTime;
   const out = outChain(1.05 * v, pan * 0.5, 0.12);
   const n = noiseN(0.5); const lp = filt('lowpass', 700, 1); const g = gainN(0);
@@ -1152,6 +1193,7 @@ function sfxGrab(pan = 0, v = 1) {
 }
 function sfxHeart(v = 1) {
   if (!sfxGate(3, 0.4)) return;
+  if (bank('heart', v, 0, 0)) return;
   const t = ac.currentTime + 0.005;
   const out = outChain(0.95 * v, 0, 0);
   for (const [d, a] of [[0, 1], [0.16, 0.7]]) {
@@ -1162,6 +1204,7 @@ function sfxHeart(v = 1) {
 // 발소리: 장판(탁 + 가끔 쩍 달라붙음), 카펫(먹먹), 마루(딱딱하고 가벼움), 타일(또각)
 function sfxStep(surface, v = 1) {
   if (!sfxGate(0, 0.12)) return;
+  if (bank('step_' + surface, v, rand(-0.12, 0.12), surface === 'carpet' ? 0 : 0.12)) return;
   const t = ac.currentTime;
   const out = outChain(v, rand(-0.12, 0.12), surface === 'carpet' ? 0.04 : 0.12);
   if (surface === 'vinyl') {
@@ -1190,6 +1233,7 @@ function sfxStep(surface, v = 1) {
 // 다가오는 사람 발소리: 젖은 카펫을 끄는 소리 (뛰는 사람은 짧고 세게)
 function sfxCrowdStep(v, pan, runner) {
   if (!sfxGate(0, 0.12)) return;
+  if (bank(runner ? 'run' : 'drag', v, pan, 0.1)) return;
   const t = ac.currentTime;
   const out = outChain(v, pan, 0.1);
   const n = noiseN(rand(0.5, 0.7)); const lp = filt('lowpass', rand(420, 560), 0.8); const g = gainN(0);
@@ -1216,7 +1260,7 @@ function dragVoice() {
   if (ac.createStereoPanner) { pn = ac.createStereoPanner(); g.connect(pn); pn.connect(A.sfx); } else g.connect(A.sfx);
   const vs = gainN(0.3); g.connect(vs); vs.connect(A.verb);
   n.start(t, rand(0, 2)); sq.start(t);
-  return { n, sq, sqB, sqG, lp, g, pn, p: null, lv: 0, target: 0, pan: 0, occl: false, ph: rand(0, 10), sqT: rand(0.4, 1.5) };
+  return { n, sq, sqB, sqG, lp, g, pn, vs, still: 0, p: null, lv: 0, target: 0, pan: 0, occl: false, ph: rand(0, 10), sqT: rand(0.4, 1.5) };
 }
 function dragAssign(items, dt = 1 / 60) {
   if (!ok() || OFFLINE) return;
@@ -1232,15 +1276,23 @@ function dragAssign(items, dt = 1 / 60) {
     }
     v.target = it.lv; v.pan = it.pan; v.occl = it.occl;
   }
+  // 한동안 끌려오는 사람이 없으면 부품째 치운다
+  DRAG.v = DRAG.v.filter((v) => {
+    v.still = v.p || v.lv > 0.01 ? 0 : v.still + dt;
+    if (v.still < 1.2) return true;
+    try { v.n.stop(); v.sq.stop(); } catch (e) { /* 이미 멈춤 */ }
+    for (const n of [v.n, v.sq, v.lp, v.g, v.pn, v.vs]) if (n) n.disconnect();
+    return false;
+  });
   for (const v of DRAG.v) {
     const tgt = v.p ? v.target : 0;
     v.lv += (tgt - v.lv) * (1 - Math.exp(-dt * (tgt > v.lv ? 9 : 5)));
     // 고르지 않게 미끄러짐: 느리게 출렁이고 가끔 턱 걸린다
     v.ph += dt * (1.2 + v.lv * 2.6);
     const wob = 0.66 + 0.34 * Math.sin(v.ph * 2.3) * Math.sin(v.ph * 0.71 + 1.3);
-    v.g.gain.setTargetAtTime(v.lv * 0.62 * wob, t, 0.045);
-    v.lp.frequency.setTargetAtTime(v.occl ? 650 : 2600, t, 0.12);
-    if (v.pn) v.pn.pan.setTargetAtTime(clamp(v.pan, -1, 1), t, 0.05);
+    glide(v.g.gain, v.lv * 0.62 * wob, t, 0.05);
+    glide(v.lp.frequency, v.occl ? 650 : 2600, t, 0.12);
+    if (v.pn) glide(v.pn.pan, clamp(v.pan, -1, 1), t, 0.06);
     v.sqT -= dt;
     if (v.sqT <= 0) {
       v.sqT = rand(0.5, 1.8);
@@ -1249,7 +1301,7 @@ function dragAssign(items, dt = 1 / 60) {
         v.sq.frequency.cancelScheduledValues(t); v.sq.frequency.setValueAtTime(f, t); v.sq.frequency.exponentialRampToValueAtTime(f * rand(0.62, 0.8), t + d);
         v.sqB.frequency.setValueAtTime(f * 1.6, t);
         v.sqG.gain.cancelScheduledValues(t); v.sqG.gain.setValueAtTime(0.0001, t); v.sqG.gain.exponentialRampToValueAtTime(0.42 * Math.min(1, v.lv * 1.6), t + 0.012);
-        v.sqG.gain.setValueAtTime(0.3 * Math.min(1, v.lv * 1.6), t + d * 0.6); v.sqG.gain.exponentialRampToValueAtTime(0.0001, t + d);
+        v.sqG.gain.linearRampToValueAtTime(0.3 * Math.min(1, v.lv * 1.6), t + d * 0.6); v.sqG.gain.exponentialRampToValueAtTime(0.0001, t + d);
       }
     }
   }
@@ -1270,6 +1322,7 @@ function sfxDragDemo(dur = 1.4) {
 // 방문이 벽까지 쾅 열림: 나무 울림 + 낮은 쿵 + 손잡이 덜컹
 function sfxDoorBang(pan = 0, v = 1, lp = 0) {
   if (!sfxGate(2, 0.5)) return;
+  if (bank('bang', v, pan * 0.7, 0.55, lp)) return;
   const t = ac.currentTime + 0.005;
   const out = outChain(1.1 * v, pan * 0.7, 0.55, lp);
   const o = oscN('sine', 92); o.frequency.setValueAtTime(110, t); o.frequency.exponentialRampToValueAtTime(48, t + 0.22);
@@ -1283,6 +1336,7 @@ function sfxDoorBang(pan = 0, v = 1, lp = 0) {
 // 의자에서 일어남: 바퀴 의자 끼익 + 바퀴 구르는 소리
 function sfxChair(pan = 0, v = 1) {
   if (!sfxGate(1, 0.6)) return;
+  if (bank('chair', v, pan * 0.7, 0.3)) return;
   const t = ac.currentTime;
   const out = outChain(0.5 * v, pan * 0.7, 0.3);
   const o = oscN('sawtooth', 520); o.frequency.setValueAtTime(480, t); o.frequency.linearRampToValueAtTime(690, t + 0.12); o.frequency.linearRampToValueAtTime(560, t + 0.26);
@@ -1353,18 +1407,23 @@ function sfxSensor(t) {
   if (!ok()) return;
   sfxClick(t, 3200, 0.45, 0.012, 9); sfxClick(t + 0.018, 1400, 0.25, 0.02, 4);
 }
-// 형광등이 깜빡일 때 지직
+// 형광등이 깜빡일 때: 안정기 '웅'이 불빛 따라 끊겼다 이어지고, 관이 '팅' 하고 한 번 운다
 function sfxFlick(v = 1, pan = 0) {
-  if (!sfxGate(0, 0.18)) return;
-  const t = ac.currentTime;
-  const out = outChain(0.22 * v, pan * 0.6, 0.15);
-  const n = noiseN(rand(0.9, 1.4)); const bp = filt('bandpass', rand(2600, 4200), 2.5); const g = gainN(0);
+  if (!sfxGate(0, 0.3)) return;
+  if (bank('flick', v, pan * 0.6, 0.15)) return;
+  const t = ac.currentTime + 0.004;
+  const out = outChain(0.085 * v, pan * 0.6, 0.15);
+  const o = oscN('sawtooth', 120), lp = filt('lowpass', 1100, 0.8), hp = filt('highpass', 200, 0.7), g = gainN(0);
   g.gain.setValueAtTime(0.0001, t);
   let tt = t;
-  for (let i = 0; i < 5; i++) { g.gain.setValueAtTime(rand(0.3, 1), tt); tt += rand(0.008, 0.025); g.gain.setValueAtTime(0.0001, tt); tt += rand(0.004, 0.02); }
-  n.connect(bp).connect(g).connect(out); n.start(t, rand(0, 2)); n.stop(tt + 0.02);
-  const o = oscN('sawtooth', 120); const ob = filt('bandpass', 480, 3); const og = gainN(0); envAD(og.gain, t, 0.004, 0.35, 0.1);
-  o.connect(ob).connect(og).connect(out); o.start(t); o.stop(t + 0.14);
+  for (let i = 0; i < 3; i++) {
+    const on = rand(0.035, 0.07), a = rand(0.3, 0.55);
+    g.gain.linearRampToValueAtTime(a, tt + 0.01); g.gain.setValueAtTime(a, tt + on); g.gain.linearRampToValueAtTime(0.0001, tt + on + 0.016);
+    tt += on + rand(0.036, 0.06); g.gain.setValueAtTime(0.0001, tt);
+  }
+  o.connect(lp).connect(hp).connect(g).connect(out); o.start(t); o.stop(tt + 0.03);
+  const f0 = rand(2350, 2650);
+  for (const [m, a, d] of [[1, 0.16, 0.2], [2.41, 0.05, 0.09]]) { const p = oscN('sine', f0 * m), pg = gainN(0); envAD(pg.gain, t, 0.003, a, d); p.connect(pg).connect(out); p.start(t); p.stop(t + d + 0.04); }
 }
 // 차단기가 떨어짐: '텅' + 전기 튀는 소리
 function sfxBreaker() {
@@ -1404,39 +1463,49 @@ function sfxOut() {
 
 // ── 형광등 웅 ──
 const HUM = { on: false };
+function humTone(dest) {
+  const t = ac.currentTime;
+  const o1 = oscN('sawtooth', 120); const b1 = filt('bandpass', 360, 0.9); const g1 = gainN(0.22);
+  o1.connect(b1).connect(g1).connect(dest);
+  const o2 = oscN('square', 240); const b2 = filt('bandpass', 960, 3.5); const g2 = gainN(0.05);
+  o2.connect(b2).connect(g2).connect(dest);
+  const o3 = oscN('sine', 120); const g3 = gainN(0.2); o3.connect(g3).connect(dest);
+  const n = noiseN(); const hp = filt('highpass', 5200, 0.7); const g4 = gainN(0.014); n.connect(hp).connect(g4).connect(dest);
+  for (const s of [o1, o2, o3, n]) s.start(t);
+  return { src: [o1, o2, o3, n], tone: [o1.frequency, o2.frequency, o3.frequency] };
+}
 function humStart() {
   if (HUM.on || !ac) return;
   const t = ac.currentTime;
   HUM.g = gainN(0); HUM.lp = filt('lowpass', 380, 0.5);
-  const o1 = oscN('sawtooth', 120); const b1 = filt('bandpass', 360, 0.9); const g1 = gainN(0.22);
-  o1.connect(b1).connect(g1).connect(HUM.lp);
-  const o2 = oscN('square', 240); const b2 = filt('bandpass', 960, 3.5); const g2 = gainN(0.05);
-  o2.connect(b2).connect(g2).connect(HUM.lp);
-  const o3 = oscN('sine', 120); const g3 = gainN(0.2); o3.connect(g3).connect(HUM.lp);
-  const n = noiseN(); const hp = filt('highpass', 5200, 0.7); const g4 = gainN(0.014); n.connect(hp).connect(g4).connect(HUM.lp);
+  let q;
+  if (HUM.buf) {
+    const s = ac.createBufferSource(); s.buffer = HUM.buf; s.loop = true; s.connect(HUM.lp); s.start(t);
+    q = { src: [s], tone: [s.playbackRate] };
+  } else q = humTone(HUM.lp);
   HUM.lp.connect(HUM.g); HUM.g.connect(A.sfx);
-  const lfo = oscN('sine', 0.23); const lg = gainN(0.012); lfo.connect(lg).connect(HUM.g.gain);
-  for (const s of [o1, o2, o3, n, lfo]) s.start(t);
-  HUM.src = [o1, o2, o3, n, lfo]; HUM.tone = [o1, o2, o3];
+  const lfo = oscN('sine', 0.23); const lg = gainN(0.012); lfo.connect(lg).connect(HUM.g.gain); lfo.start(t);
+  HUM.src = [...q.src, lfo]; HUM.tone = q.tone;
   HUM.on = true; HUM.dead = false;
 }
 function humSet(level, open) {
   if (!HUM.on) return;
   const t = ac.currentTime;
-  HUM.g.gain.setTargetAtTime(HUM.dead ? 0 : level * 0.17, t, 0.07);
-  HUM.lp.frequency.setTargetAtTime(open ? 3600 : 330, t, 0.25);
+  glide(HUM.g.gain, HUM.dead ? 0 : level * 0.17, t, 0.07);
+  glide(HUM.lp.frequency, open ? 3600 : 330, t, 0.25);
 }
 function humKill() {
   if (!HUM.on || HUM.dead) return;
   HUM.dead = true;
   const t = ac.currentTime;
-  for (const o of HUM.tone) { o.frequency.cancelScheduledValues(t); o.frequency.setValueAtTime(o.frequency.value, t); o.frequency.exponentialRampToValueAtTime(o.frequency.value * 0.45, t + 0.8); }
+  for (const p of HUM.tone) { const v = p.value; p.cancelScheduledValues(t); p.setValueAtTime(v, t); p.exponentialRampToValueAtTime(v * 0.45, t + 0.8); }
   HUM.g.gain.cancelScheduledValues(t); HUM.g.gain.setValueAtTime(HUM.g.gain.value, t); HUM.g.gain.linearRampToValueAtTime(0, t + 0.85);
 }
 function humStop() {
   if (!HUM.on) return;
   const t = ac.currentTime;
   try { for (const s of HUM.src) s.stop(t + 0.05); } catch (e) { /* 무시 */ }
+  SWEEP.add(t, [HUM.lp, HUM.g]);
   HUM.on = false;
 }
 
@@ -1446,7 +1515,7 @@ const crowdCaption = $('crowdCaption');
 let nextCrowdVoice = 0, nextCrowdCaption = 0, crowdCaptionEnd = 0;
 function playCrowdVoice(key, options) {
   let voice = null;
-  if (ok() && !MUTED && ac.currentTime >= nextCrowdVoice && voicesPlaying() < (IS_TOUCH ? 3 : 4)) {
+  if (ok() && !MUTED && ac.currentTime >= nextCrowdVoice && voicesPlaying() < Math.min(VOICE_MAX, IS_TOUCH ? 3 : 4)) {
     voice = playVoice(key, options);
     if (voice) nextCrowdVoice = ac.currentTime + 0.12;
   }
@@ -1478,6 +1547,7 @@ function playVoice(key, o = {}) {
   if (ac.createStereoPanner) { const p = ac.createStereoPanner(); p.pan.value = clamp(o.pan || 0, -1, 1); g.connect(p); tail = p; }
   tail.connect(A.voice);
   const vs = gainN(o.verb === undefined ? 0.3 : o.verb); g.connect(vs); vs.connect(A.verb);
+  const nodes = [src, node, g, tail, vs];
   const t0 = ac.currentTime + (o.delay || 0);
   src.start(t0);
   const h = {
@@ -1489,11 +1559,32 @@ function playVoice(key, o = {}) {
       try { if (lfo) lfo.stop(t + fast + 0.02); if (lfo2) lfo2.stop(t + fast + 0.02); } catch (e) { /* 이미 끝남 */ }
     },
   };
-  src.onended = () => { h.stopped = true; activeVoices.delete(h); try { if (lfo) lfo.stop(); if (lfo2) lfo2.stop(); } catch (e) { /* 무시 */ } };
+  src.onended = () => { h.stopped = true; activeVoices.delete(h); try { if (lfo) lfo.stop(); if (lfo2) lfo2.stop(); } catch (e) { /* 무시 */ } for (const n of nodes) n.disconnect(); };
   activeVoices.add(h);
   return h;
 }
 function stopAllVoices() { for (const h of activeVoices) h.stop(0.05); activeVoices.clear(); }
+
+// ── 효과음 은행: 자주 겹치는 소리는 들어올 때 미리 녹음해 둔다 [길이, 가짓수, 합성] ──
+const BANK = makeSfxBank({
+  pistol: [0.36, 6, () => sfxPistol(0)], shotgun: [0.64, 3, () => sfxShotgun()],
+  flesh: [0.16, 5, () => sfxFlesh(1)], head: [0.24, 3, () => sfxHead(0)], tick: [0.12, 1, () => sfxHitTick(false)], tickKill: [0.12, 1, () => sfxHitTick(true)],
+  drag: [0.22, 6, () => sfxCrowdStep(1, 0, false)], run: [0.2, 5, () => sfxCrowdStep(1, 0, true)],
+  step_vinyl: [0.18, 4, () => sfxStep('vinyl', 1)],
+  step_carpet: [0.18, 4, () => sfxStep('carpet', 1)],
+  step_wood: [0.18, 4, () => sfxStep('wood', 1)],
+  step_tile: [0.18, 4, () => sfxStep('tile', 1)],
+  wall: [0.18, 4, () => sfxWallHit(1)], tink: [0.26, 3, () => sfxTink(1)], splat: [0.2, 3, () => sfxSplat(1)], fall: [0.3, 3, () => sfxFall(1)],
+  grab: [0.2, 3, () => sfxGrab(0, 1)], stab: [0.28, 3, () => sfxStab(0, 1)], swing: [0.28, 2, () => sfxSwing(1)], heart: [0.4, 1, () => sfxHeart(1)],
+  bang: [0.5, 3, () => sfxDoorBang(0, 1)], chair: [0.72, 2, () => sfxChair(0, 1)], flick: [0.42, 5, () => sfxFlick(1)],
+  pump: [0.34, 2, () => sfxPump()], magout: [0.16, 1, () => sfxMagOut()], magin: [0.14, 1, () => sfxMagIn()], slide: [0.2, 1, () => sfxSlide()], shell: [0.14, 2, () => sfxShellIn()], switch: [0.26, 1, () => sfxSwitch()],
+}, bakeSwap);
+// 녹음하는 동안만 소리 엔진을 녹음용으로 바꿔 끼운다
+function bakeSwap(off, make) {
+  const keep = { ac, sfx: A.sfx };
+  ac = off; OFFLINE = BAKING = true; A.sfx = off.destination; tinkBudget = 0;
+  try { make(); } finally { ac = keep.ac; A.sfx = keep.sfx; OFFLINE = BAKING = false; tinkBudget = 0; }
+}
 
 
 // ───────────────────────── 캔버스 텍스처 ─────────────────────────
@@ -2124,6 +2215,8 @@ function lfFlush() {
   LF.tex.needsUpdate = true;
   LF.dirty = false;
 }
+// 깜빡이는 소리는 그 불이 보이는 자리에서만 (벽 너머 안 보이는 등까지 들리면 소리가 고장 난 것 같다)
+function flickHeard(f) { return f.near && f.near < 9 && losClear(PL.x, PL.eye, PL.z, f.x, PL.eye + 0.6, f.z); }
 // 깜빡임: 대부분 켜져 있다가 가끔 몇 번 툭툭 꺼진다
 function fixTick(f, dt) {
   f.ft -= dt;
@@ -2134,11 +2227,11 @@ function fixTick(f, dt) {
       f.burst -= dt;
       I = (Math.sin(f.burst * 61 + f.x) > 0.1 ? 1 : 0.06) * f.base;
       if (f.burst <= 0) f.ft = f.mode === 'path' ? rand(2.5, 7) : rand(0.6, 3.2);
-    } else if (f.ft <= 0) { f.burst = rand(0.12, 0.55); if (f.near && f.near < 9) sfxFlick(clamp(1.1 - f.near * 0.1, 0.25, 1), f.pan || 0); }
+    } else if (f.ft <= 0) { f.burst = rand(0.12, 0.55); if (flickHeard(f)) sfxFlick(clamp(1.1 - f.near * 0.1, 0.25, 1), f.pan || 0); }
   } else if (f.mode === 'broken') {
     I = 0;
     if (f.burst > 0) { f.burst -= dt; I = Math.sin(f.burst * 70) > 0.4 ? f.base * 0.9 : 0; if (f.burst <= 0) f.ft = rand(3, 9); }
-    else if (f.ft <= 0) { f.burst = rand(0.08, 0.3); if (f.near && f.near < 9) sfxFlick(clamp(1 - f.near * 0.1, 0.2, 0.8), f.pan || 0); }
+    else if (f.ft <= 0) { f.burst = rand(0.08, 0.3); if (flickHeard(f)) sfxFlick(clamp(1 - f.near * 0.1, 0.2, 0.8), f.pan || 0); }
   } else if (f.mode === 'dying') {
     f.dieT -= dt;
     I = f.dieT > 0 ? (Math.sin(f.dieT * 47 + f.z) > -0.1 ? f.base : 0.05) : 0;
@@ -5568,6 +5661,7 @@ function frame(now) {
   const raw = Math.min(0.1, Math.max(0, (now - lastT) / 1000)); lastT = now;
   if (PAUSED || window.__fhManual) return;
   if (G.state === 'play') perfTick(raw);
+  lagWatch(ac, G.state === 'play' && !document.hidden);
   tick(Math.min(0.05, raw));
   render();
 }
@@ -5610,7 +5704,7 @@ window.__fh = {
     A.comp.connect(A.master); A.master.connect(off.destination);
     A.sfx = off.createGain(); A.sfx.gain.value = 0.95; A.sfx.connect(A.comp);
     A.voice = off.createGain(); A.voice.connect(A.comp);
-    A.verb = off.createConvolver(); A.verb.buffer = makeIR(1.5, 3.1); A.verbOut = off.createGain(); A.verbOut.gain.value = 0.5; A.verb.connect(A.verbOut); A.verbOut.connect(A.comp);
+    A.verb = off.createConvolver(); A.verb.buffer = makeIR(1.5, 3.1, 1.0); A.verbOut = off.createGain(); A.verbOut.gain.value = 0.5; A.verb.connect(A.verbOut); A.verbOut.connect(A.comp);
     A.noise = makeNoise(2.5); A.shaper = makeCurve(2.4); A.shaperHard = makeCurve(4.5);
     const fns = { pistol: () => sfxPistol(0.2), shotgun: () => sfxShotgun(), pump: () => sfxPump(), mag: () => { sfxMagOut(); sfxMagIn(0.4); sfxSlide(0.75); }, flesh: () => sfxFlesh(1), head: () => sfxHead(), stab: () => sfxStab(), grab: () => sfxGrab(), step: () => { sfxStep('carpet'); }, vstep: () => { sfxStep('vinyl'); }, drag: () => sfxDragDemo(1.4), bang: () => sfxDoorBang(0, 1), chair: () => sfxChair(0, 1), lock: () => sfxLock(0.05), creak: () => sfxCreak(0.05, 2.4, 1, 140), sensor: () => sfxSensor(0.05), rattle: () => sfxRattle(), flick: () => sfxFlick(1), breaker: () => sfxBreaker(), getgun: () => sfxGetGun(), ammo: () => sfxAmmo(), wall: () => sfxWallHit(1), heart: () => sfxHeart(1), out: () => sfxOut(), hum: () => { HUM.on = false; humStart(); humSet(1, true); } };
     try { fns[name](); } catch (e) { ac = saveAc; OFFLINE = false; Object.assign(A, saveA); return { err: e.message }; }

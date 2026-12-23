@@ -1,4 +1,5 @@
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js';
+import {softCeiling} from './sfx-bank.js';
 
 const link=FHStage.entry, tr=FHLocale.t;
 const LINK_KILLS=Math.max(0,link.kills|0);
@@ -1174,7 +1175,8 @@ function noiseFor(c){
 function startAudio(){
  if(!ac)try{
   ac=new (window.AudioContext||window.webkitAudioContext)();
-  master=ac.createGain();master.gain.value=muted?0:.77;master.connect(ac.destination);
+  const top=softCeiling(ac);top.output.connect(ac.destination);
+  master=ac.createGain();master.gain.value=muted?0:.77;master.connect(top.input);
 
  }catch(e){return}
  if(ac?.state==='suspended')ac.resume().catch(()=>{})
@@ -1186,10 +1188,12 @@ function synth(c,dest,t,n){
  function note(type,f,q,len,vol,delay=0,rise=.003){
   const gain=c.createGain(),a=t+delay,b=a+len;
   gain.connect(dest);gain.gain.setValueAtTime(.0001,a);gain.gain.exponentialRampToValueAtTime(vol,a+rise);gain.gain.exponentialRampToValueAtTime(.0001,b);
-  let o,m;
-  if(type==='noise'){o=c.createBufferSource();o.buffer=noiseFor(c);o.loop=true;const fl=c.createBiquadFilter();fl.type='bandpass';fl.Q.value=.76;m=fl.frequency;o.connect(fl);fl.connect(gain)}
+  let o,m,fl;
+  if(type==='noise'){o=c.createBufferSource();o.buffer=noiseFor(c);o.loop=true;fl=c.createBiquadFilter();fl.type='bandpass';fl.Q.value=.76;m=fl.frequency;o.connect(fl);fl.connect(gain)}
   else{o=c.createOscillator();o.type=type;m=o.frequency;o.connect(gain)}
-  m.setValueAtTime(f,a);m.exponentialRampToValueAtTime(q,b);o.start(a);o.stop(b+.02)
+  m.setValueAtTime(f,a);m.exponentialRampToValueAtTime(q,b);o.start(a);o.stop(b+.02);
+  // 끝난 소리는 뽑는다 (꽂아 둔 채면 소리 엔진이 계속 계산해 갈수록 지직거린다)
+  o.onended=()=>{o.disconnect();fl?.disconnect();gain.disconnect()}
  }
  const noise=(...v)=>note('noise',...v),bell=(...v)=>note('sine',...v);
  switch(n){
