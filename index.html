@@ -1008,6 +1008,7 @@ body { font-family: var(--font-sans); word-break: keep-all; overflow-wrap: anywh
 <script type="module" onerror="libraryFailed()">
 import { rocketWarheadGeo, buildRocketModel } from './rocket-model.js';
 import { makeSfxBank, makeSweeper, softCeiling, makeLagWatch } from './sfx-bank.js';
+import { glGuard } from './gl-guard.js';
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js';
 
 // A slow download can finish after the loading notice has appeared.
@@ -1060,7 +1061,7 @@ const canvas = $('c');
 function startGame() {
 let renderer;
 try {
-  renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' }); fitNearPlane(renderer);
+  renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' }); fitNearPlane(renderer); glGuard(canvas, FHLocale.t('다시 시도'));
 } catch (e) {
   console.warn('WebGL', e);
   showBootIssue(FHLocale.t('3D 화면을 시작할 수 없어요.') + ' ' + FHLocale.t('WebGL을 지원하는 브라우저에서 다시 열어 주세요.'));
@@ -2201,7 +2202,13 @@ async function audioOfflineTest(sec, events) {
 }
 
 // ───────────────────────── 캔버스 텍스처 ─────────────────────────
-function cnv(w, h) { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; }
+// 휴대폰은 앱을 내렸다 돌아올 때 그래픽을 통째로 다시 띄우면서 GPU에 둔 캔버스 그림을 지운다(바닥과 벽이 까맣게 나옴).
+// 텍스처로 쓸 캔버스는 모두 CPU 메모리에 두어 그림이 남게 한다.
+function cnv(w, h) {
+  const c = document.createElement('canvas'); c.width = w; c.height = h;
+  c.getContext('2d', { willReadFrequently: true });
+  return c;
+}
 function texOf(c, o = {}) {
   const t = new THREE.CanvasTexture(c);
   if (o.srgb !== false) t.colorSpace = THREE.SRGBColorSpace;
@@ -3091,7 +3098,7 @@ const CA = makeCrowdSet(MAXA, true, 0);    // 움직이는 사람: 그림자 있
 const CD = makeCrowdSet(MAXD, false, 3, CROWD_GEO_LITE);   // 시체: 그림자 없음, 가벼운 모양
 // 정신건강 서적: 한 장의 표지/책등/종이 단면 아틀라스와 두 인스턴스 묶음만 사용한다.
 function makeCareBookAtlas(existing) {
-  const c = document.createElement('canvas'); c.width = 1024; c.height = 512;
+  const c = cnv(1024, 512);
   const g = c.getContext('2d');
   const colors = ['#376da8', '#637d58'];
   for (let k = 0; k < 2; k++) {
@@ -3921,7 +3928,7 @@ const CARE_SLOGANS = [
 ];
 const CARE_POSTER_VARIANTS = 4;
 function makeCarePosterAtlas(existing) {
-  const c = document.createElement('canvas'); c.width = 512 * CARE_POSTER_VARIANTS; c.height = 768;
+  const c = cnv(512 * CARE_POSTER_VARIANTS, 768);
   const g = c.getContext('2d');
   const lines = [[FHLocale.t('건강한 인간관계가'), FHLocale.t('당신을 건강하게'), FHLocale.t('합니다.')], [FHLocale.t('마음이 건강한'), FHLocale.t('사람을'), FHLocale.t('곁에 두세요')], [FHLocale.t('나를 아프게 하는'), FHLocale.t('관계는'), FHLocale.t('정리하세요')]];
   const colors = ['#37658b', '#5c7869', '#9b5b60', '#69788c'];

@@ -8,7 +8,7 @@ const stage=()=>state==='stair', scope=()=>state==='free'||state==='watch'||stat
 const $=s=>document.getElementById(s),T=THREE,TAU=Math.PI*2,PI=Math.PI, sin=Math.sin,cos=Math.cos,clamp=(v,a=0,b=1)=>Math.min(b,Math.max(a,v)),mix=(a,b,k)=>a+(b-a)*k, ease=k=>(k=clamp(k))*k*(3-2*k),seg=(v,a,b)=>ease((v-a)/(b-a)),spring=(v,w,d)=>mix(v,w,1-Math.exp(-d)),V=(...a)=>new T.Vector3(...a);
 let seed=404;const random=()=>((seed=Math.imul(1664525,seed)+1013904223>>>0)/4294967296),rr=(a,b)=>mix(a,b,random());
 const ui=$('ui'),g=ui.getContext('2d'),canvas=$('world');
-const renderer=new T.WebGLRenderer({canvas,antialias:true,alpha:false,powerPreference:'high-performance'});
+const renderer=new T.WebGLRenderer({canvas,antialias:true,alpha:false,powerPreference:'high-performance'});fitNearPlane(renderer);
 const scene=new T.Scene(),camera=new T.PerspectiveCamera(45,1,.025,240), OUTLINE={px:{value:1},res:{value:new T.Vector2(1,1)}};
 scene.add(camera);
 let W,H,S,D,A,mobile;
@@ -66,7 +66,13 @@ function drawAgencyMark(g, x, y, size, ink = '#69788c') {
   g.restore();
 }
 
-function cnv(w, h) { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; }
+// 휴대폰은 앱을 내렸다 돌아올 때 그래픽을 통째로 다시 띄우면서 GPU에 둔 캔버스 그림을 지운다(바닥과 벽이 까맣게 나옴).
+// 텍스처로 쓸 캔버스는 모두 CPU 메모리에 두어 그림이 남게 한다.
+function cnv(w, h) {
+  const c = document.createElement('canvas'); c.width = w; c.height = h;
+  c.getContext('2d', { willReadFrequently: true });
+  return c;
+}
 function texOf(c, o = {}) {
   const t = new THREE.CanvasTexture(c);
   if (o.srgb !== false) t.colorSpace = THREE.SRGBColorSpace;

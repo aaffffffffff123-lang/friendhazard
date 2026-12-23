@@ -767,6 +767,7 @@ body:not(.touch) #touchUI { display: none; }
 <script type="module">
 import { bindRoomTouch } from './room-touch.js';
 import { makeSfxBank, makeSweeper, recordLoop, glide, softCeiling, makeLagWatch } from './sfx-bank.js';
+import { glGuard } from './gl-guard.js';
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js';
 if (FHStage.entry) {
 window.__fhReady = true;
@@ -801,7 +802,7 @@ function goMainTitle() { location.replace('./' + location.search); }
 
 // ───────────────────────── 렌더러 / 장면 ─────────────────────────
 const canvas = $('c');
-const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' }); fitNearPlane(renderer);
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' }); fitNearPlane(renderer); glGuard(canvas, FHLocale.t('다시 시도'));
 const PR_MAX = Math.min(window.devicePixelRatio || 1, 2);
 let PR = PR_MAX;
 renderer.setPixelRatio(PR);
@@ -1588,7 +1589,13 @@ function bakeSwap(off, make) {
 
 
 // ───────────────────────── 캔버스 텍스처 ─────────────────────────
-function cnv(w, h) { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; }
+// 휴대폰은 앱을 내렸다 돌아올 때 그래픽을 통째로 다시 띄우면서 GPU에 둔 캔버스 그림을 지운다(바닥과 벽이 까맣게 나옴).
+// 텍스처로 쓸 캔버스는 모두 CPU 메모리에 두어 그림이 남게 한다.
+function cnv(w, h) {
+  const c = document.createElement('canvas'); c.width = w; c.height = h;
+  c.getContext('2d', { willReadFrequently: true });
+  return c;
+}
 function texOf(c, o = {}) {
   const t = new THREE.CanvasTexture(c);
   if (o.srgb !== false) t.colorSpace = THREE.SRGBColorSpace;
