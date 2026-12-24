@@ -42,7 +42,7 @@ const FHStage = (() => {
   }
 
   const pending = take();
-  let entry = valid(pending, 120000) ? pending : null;
+  let entry = valid(pending, 30 * 60e3) ? pending : null;   // 느린 연결에서는 다음 화면이 몇 분 뒤에 열리기도 한다
   if (room) {
     // 현재 실내 페이지를 새로고침한 경우에만 같은 입장 상태를 다시 쓴다.
     const saved = history.state?.fhRoom;

@@ -1,4 +1,4 @@
-import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js';
+import * as THREE from './three.module.min.js';
 import {softCeiling} from './sfx-bank.js';
 
 const link=FHStage.entry, tr=FHLocale.t;

@@ -505,7 +505,11 @@ if (!window.CSS || !CSS.supports || !CSS.supports('touch-action', 'pan-x pan-y')
 <script src="./lang.js?v=tap1"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Noto+Sans+KR:wght@500;700;900&family=Noto+Serif+KR:wght@400;700;900&display=swap">
+<script>
+// 글꼴 서버가 대답이 없으면 화면이 통째로 멈춘다. 3초만 기다리고 먼저 연다. 글꼴은 오는 대로 입힌다.
+setTimeout(function () { var l = document.getElementById('webfont'); if (l && !l.dataset.done) l.media = 'print'; }, 3000);
+</script>
+<link id="webfont" rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Noto+Sans+KR:wght@500;700;900&family=Noto+Serif+KR:wght@400;700;900&display=swap" onload="this.dataset.done=1;if(this.media==='print')this.media='all'" onerror="this.dataset.done=1">
 <style>
 /* 하얀 공간 위에 공문서와 붉은 입체 로고. 화면은 언제나 밝게 둔다(단일 테마). */
 :root {
@@ -1013,7 +1017,7 @@ body { font-family: var(--font-sans); word-break: keep-all; overflow-wrap: anywh
 import { rocketWarheadGeo, buildRocketModel } from './rocket-model.js';
 import { makeSfxBank, makeSweeper, softCeiling, makeLagWatch } from './sfx-bank.js';
 import { glGuard } from './gl-guard.js';
-import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js';
+import * as THREE from './three.module.min.js';
 
 // A slow download can finish after the loading notice has appeared.
 clearTimeout(libraryTimer);
@@ -9468,8 +9472,28 @@ function siteAppear(s, dx, dz) {
   for (let i = 1; i < 96 && (houseNear(x, z, HW) || houseSeen(x, z)); i++) { x = ME.x + tries[i % 4]; if (i % 4 === 0) z -= 1.5; }
   s.place(x, z);
   s.shownAt = G.playT;
-  // 들어갈 때 기다리지 않게 실내 페이지를 미리 받아 둔다 (연구소는 덩치 큰 스크립트를 받아 둔다. esteem.html 이 부르는 주소와 글자까지 같아야 한다)
-  const l = document.createElement('link'); l.rel = 'prefetch'; l.href = s === LAB ? './esteem.js?v=fp1' : './' + s.key + '.html' + location.search; document.head.appendChild(l);
+  roomPreload(s);
+}
+// 들어갈 때 새로 받을 것이 없게 실내 페이지와 거기서 부르는 파일을 전부 미리 받아 둔다. 실내 페이지가 부르는 주소와 글자까지 같아야 한다.
+const ROOM_SHARED = ['./three.module.min.js', './sfx-bank.js', './stage-link.js?sites=1', './lang.js?v=tap1', '/arcade/region.js'];
+const ROOM_FILES = {
+  gosiwon: ['./room-touch.js?v=tap2', './room-guide.js?v=1', './gl-guard.js', './lang.css'],
+  jjimjil: ['./room-touch.js?v=tap2', './room-guide.js?v=1', './gl-guard.js', './lang.css', './rocket-model.js'],
+  esteem: ['./esteem.js?v=fp2'],
+};
+const roomAsked = new Set();
+function roomPreload(s) {
+  if (roomAsked.has(s.key)) return;
+  roomAsked.add(s.key);
+  for (const url of ['./' + s.key + '.html' + location.search, ...ROOM_FILES[s.key], ...ROOM_SHARED]) fileAhead(url);
+}
+function fileAhead(url, tries = 0) {
+  const again = () => { if (tries < 4) setTimeout(() => fileAhead(url, tries + 1), 2000 * 2 ** tries); };
+  const l = document.createElement('link');
+  if (l.relList?.supports?.('prefetch')) {
+    l.rel = 'prefetch'; l.href = url; l.onload = () => l.remove(); l.onerror = () => { l.remove(); again(); };
+    document.head.appendChild(l);
+  } else fetch(url).then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(new Error(r.status)))).catch(again);   // 아이폰은 prefetch 가 없다
 }
 function houseAppear() { siteAppear(HOUSE, rand(-3, 3), -18 - rand(0, 2)); }
 function siteReady(prev) { return G.playT >= Math.max((prev.used ? prev.backAt : prev.shownAt) + SITE_GAP, G.backAt + SITE_REST); }
@@ -9477,6 +9501,7 @@ function houseUpdate(dt) {
   if (HOUSE.enter) { enterTick(dt); return; }
   if (G.state !== 'play') return;
   const T = G.playT;
+  if (T > G.backAt + 5) { const next = SITES.find((q) => !q.used); if (next) roomPreload(next); }
   if (houseWanted()) houseAppear();
   if (!SAUNA.on && HOUSE.on) {
     if (SAUNA.due === Infinity && allFriendsJoined()) SAUNA.due = T + SAUNA_AFTER_HIGH_FIVE;
