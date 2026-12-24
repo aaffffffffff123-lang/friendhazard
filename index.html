@@ -9464,8 +9464,8 @@ function siteAppear(s, dx, dz) {
   for (let i = 1; i < 96 && (houseNear(x, z, HW) || houseSeen(x, z)); i++) { x = ME.x + tries[i % 4]; if (i % 4 === 0) z -= 1.5; }
   s.place(x, z);
   s.shownAt = G.playT;
-  // 들어갈 때 기다리지 않게 실내 페이지를 미리 받아 둔다
-  const l = document.createElement('link'); l.rel = 'prefetch'; l.href = s === LAB ? './esteem.js' : './' + s.key + '.html' + location.search; document.head.appendChild(l);
+  // 들어갈 때 기다리지 않게 실내 페이지를 미리 받아 둔다 (연구소는 덩치 큰 스크립트를 받아 둔다. esteem.html 이 부르는 주소와 글자까지 같아야 한다)
+  const l = document.createElement('link'); l.rel = 'prefetch'; l.href = s === LAB ? './esteem.js?v=fp1' : './' + s.key + '.html' + location.search; document.head.appendChild(l);
 }
 function houseAppear() { siteAppear(HOUSE, rand(-3, 3), -18 - rand(0, 2)); }
 function siteReady(prev) { return G.playT >= Math.max((prev.used ? prev.backAt : prev.shownAt) + SITE_GAP, G.backAt + SITE_REST); }

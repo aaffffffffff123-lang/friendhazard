@@ -596,11 +596,24 @@ body.touch #title .touchkeys, body.touch #gate .touchkeys { display: flex; }
 #hitm.go { animation: hitm .22s ease-out; }
 @keyframes hitm { 0% { opacity: 1; transform: scale(1.35); } 100% { opacity: 0; transform: scale(1); } }
 
-/* 목표 화살표 */
-#obj { position: absolute; left: 50%; top: calc(14px + var(--safe-t)); width: 46px; height: 46px; margin-left: -23px; }
-#obj svg { width: 46px; height: 46px; display: block; filter: drop-shadow(0 2px 0 rgba(31, 26, 36, 0.35)); }
-#obj.in { animation: objin .5s cubic-bezier(.3, 1.6, .5, 1); }
-@keyframes objin { 0% { transform: scale(0.2); opacity: 0; } 100% { transform: scale(1); opacity: 1; } }
+/* 길 안내: 다음에 갈 자리에 떠 있는 표시. 그 자리가 화면 밖이면 화면 옆에서 돌아볼 쪽을 가리킨다 (바닥 화살표는 3D로 따로 그린다) */
+#obj { position: absolute; left: 0; top: 0; width: 0; height: 0; will-change: transform; }
+#obj svg { display: block; overflow: visible; filter: drop-shadow(0 3px 0 rgba(31, 26, 36, 0.4)); }
+#obj { --pin: clamp(46px, 3.6vmax, 68px); }
+#obj .pin { position: absolute; left: calc(var(--pin) * -1); bottom: 2px; width: calc(var(--pin) * 2); display: grid; justify-items: center; gap: 3px; animation: objbob .85s ease-in-out infinite; }
+#obj .pin svg { width: var(--pin); height: calc(var(--pin) * 1.174); }
+#obj .pin b { font: 900 calc(var(--pin) * 0.35)/1 var(--font-sans); color: #fff; white-space: nowrap; text-shadow: 0 2px 0 rgba(31, 26, 36, 0.9), 0 0 6px rgba(31, 26, 36, 0.6), 0 0 2px rgba(31, 26, 36, 0.9); }
+#obj.goal .pin svg { width: calc(var(--pin) * 1.16); height: calc(var(--pin) * 1.362); }
+@keyframes objbob { 50% { transform: translateY(-8px); } }
+#obj .side { position: absolute; top: -44px; width: 62px; height: 88px; display: none; }
+#obj.side .pin { display: none; }
+#obj.side .side { display: block; }
+#obj.side.left { left: calc(10px + var(--safe-l)); }
+#obj.side.left .side { left: 0; animation: objleft .62s ease-in-out infinite; }
+#obj.side.right { left: auto; right: calc(10px + var(--safe-r)); }
+#obj.side.right .side { right: 0; animation: objright .62s ease-in-out infinite; }
+@keyframes objleft { 0%, 100% { transform: scaleX(-1) translateX(0); } 50% { transform: scaleX(-1) translateX(9px); } }
+@keyframes objright { 0%, 100% { transform: translateX(0); } 50% { transform: translateX(9px); } }
 
 /* 탄약 */
 #ammo { position: absolute; right: calc(22px + var(--safe-r)); bottom: calc(18px + var(--safe-b)); display: grid; justify-items: end; gap: 0; color: #fff; text-shadow: 0 2px 0 rgba(31, 26, 36, 0.85), 0 0 6px rgba(31, 26, 36, 0.5); }
@@ -701,7 +714,7 @@ body:not(.touch) #touchUI { display: none; }
   <div id="threat" aria-hidden="true"></div>
   <div id="xhair" hidden><i class="t"></i><i class="b"></i><i class="l"></i><i class="r"></i><i class="d"></i></div>
   <div id="hitm"><i></i><i></i><i></i><i></i></div>
-  <div id="obj" hidden aria-hidden="true"><svg viewBox="0 0 48 48"><circle cx="24" cy="24" r="21" fill="rgba(255,255,255,0.88)" stroke="#1f1a24" stroke-width="3"/><g id="objArrow"><path d="M24 7 L36.5 22.5 H29.5 V38 H18.5 V22.5 H11.5 Z" fill="#f6c42f" stroke="#1f1a24" stroke-width="3" stroke-linejoin="round"/></g></svg></div>
+  <div id="obj" hidden aria-hidden="true"><div class="pin"><b></b><svg viewBox="0 0 46 54"><path d="M23 51 L4 28 H14.5 V3 H31.5 V28 H42 Z" fill="#ffd43a" stroke="#1f1a24" stroke-width="4" stroke-linejoin="round"/></svg></div><svg class="side" viewBox="0 0 62 88"><path d="M6 8 H24 L46 44 L24 80 H6 L28 44 Z" fill="#ffd43a" stroke="#1f1a24" stroke-width="4.5" stroke-linejoin="round"/><path d="M34 22 H44 L57 44 L44 66 H34 L47 44 Z" fill="#ffd43a" stroke="#1f1a24" stroke-width="4" stroke-linejoin="round"/></svg></div>
   <div id="hudK" hidden><span class="lbl" data-fh-copy="친구 요청 거절">친구 요청 거절</span><b id="hudN">0</b></div>
   <div id="ammo" hidden><span class="wn" id="ammoName" data-fh-copy="권총">권총</span><div class="row"><b id="ammoMag">18</b><small id="ammoRes">/ 27</small></div></div>
   <div id="prompt" hidden></div>
@@ -778,6 +791,7 @@ body:not(.touch) #touchUI { display: none; }
 import { bindRoomTouch, makeTapAim, tapButton } from './room-touch.js?v=tap2';
 import { makeSfxBank, makeSweeper, recordLoop, glide, softCeiling, makeLagWatch } from './sfx-bank.js';
 import { glGuard } from './gl-guard.js';
+import { makeGuide } from './room-guide.js?v=1';
 import { rocketWarheadGeo, buildRocketModel } from './rocket-model.js';
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js';
 if (FHStage.entry) {
@@ -6480,7 +6494,7 @@ function goOutside() {
 }
 
 // ── 화면 위 글자 ──
-const els = { hudN: $('hudN'), xhair: $('xhair'), hitm: $('hitm'), obj: $('obj'), objArrow: $('objArrow'), ammo: $('ammo'), ammoName: $('ammoName'), ammoMag: $('ammoMag'), ammoRes: $('ammoRes'), prompt: $('prompt'), notice: $('notice'), vig: $('vig'), fire: $('fire'), fade: $('fade') };
+const els = { hudN: $('hudN'), xhair: $('xhair'), hitm: $('hitm'), obj: $('obj'), ammo: $('ammo'), ammoName: $('ammoName'), ammoMag: $('ammoMag'), ammoRes: $('ammoRes'), prompt: $('prompt'), notice: $('notice'), vig: $('vig'), fire: $('fire'), fade: $('fade') };
 let lastAmmo = '';
 function hudAmmo(pop) {
   const pistol = WEP.cur === 'pistol';
@@ -6574,7 +6588,7 @@ function threatTick(dt) {
     if (op !== T.wo) { T.wo = op; T.el.style.opacity = op; }
   }
 }
-let lastSpread = -1, lastPrompt = '', objShown = '', lastVig = -1, lastKnife = null, lastRun = false, lastStickRun = false, lastKills = -1;
+let lastSpread = -1, lastPrompt = '', lastVig = -1, lastKnife = null, lastRun = false, lastStickRun = false, lastKills = -1;
 const stickBox = $('stick');
 let lastLockHint = false, lastOver = false, tapHint = 5;
 function hudTick(dt = 1 / 60) {
@@ -6613,22 +6627,19 @@ function hudTick(dt = 1 / 60) {
   const v = Math.round(clamp(PL.pressure, 0, 1) * (0.75 + 0.25 * Math.sin(G.t * 9)) * 100) / 100;
   if (v !== lastVig) { lastVig = v; els.vig.style.opacity = v; els.vig.style.visibility = v > 0 ? 'visible' : 'hidden'; }
   // 목표 화살표
-  let tx = null, tz = null, key = '';
+  // tx, tz: 걸어갈 자리. px, pz, ty: 표시가 가리킬 물건 자리와 높이 (따로 없으면 걸어갈 자리)
+  let tx = null, tz = null, key = '', ty = 1.9, px, pz;
   if (G.state === 'play') {
     const ph = G.phase;
-    if (ph === 'start' || ph === 'key') { tx = LEVEL.locker.x; tz = LEVEL.locker.z; key = 'locker'; }
-    else if (ph === 'locked') { const kp = LEVEL.keyP; if (kp) { tx = kp.x; tz = kp.z; key = 'keyP'; } }
+    if (ph === 'start' || ph === 'key') { const lk = LEVEL.locker; tx = lk.x; tz = lk.z; px = lk.fx - 0.06; pz = lk.z; ty = 1.5; key = 'locker'; }
+    else if (ph === 'locked') { const kp = LEVEL.keyP; if (kp) { tx = kp.x; tz = kp.z; ty = 0.62; key = 'keyP'; } }
     else { tx = (HOLE.front.s0 + HOLE.front.s1) / 2; tz = HOLE.front.w0 - 0.3; key = 'front'; }
   }
-  const show = key && Math.hypot(tx - PL.x, tz - PL.z) > 2.2;
-  if (show) { const w = guideTo(tx, tz, key); tx = w.x; tz = w.z; }
-  if (!show) { if (!els.obj.hidden) els.obj.hidden = true; objShown = ''; }
-  else {
-    if (els.obj.hidden || objShown !== key) { els.obj.hidden = false; els.obj.classList.remove('in'); void els.obj.offsetWidth; els.obj.classList.add('in'); objShown = key; }
-    const at = Math.atan2(-(tx - PL.x), -(tz - PL.z));
-    const rel = wrapAngle(at - PL.yaw);
-    els.objArrow.setAttribute('transform', `rotate(${(-rel * 180 / Math.PI).toFixed(1)} 24 24)`);
-  }
+  // 손이 닿는 거리까지 오면 안내를 거둔다 (사물함이 열리거나 열쇠를 빼는 거리 바로 앞까지는 계속 보여 준다. 벽 하나 사이로 가까운 것은 가까운 게 아니다)
+  const near = key === 'locker' ? 1.15 : key === 'keyP' ? 1.0 : 0.5;
+  const show = key && (Math.hypot(tx - PL.x, tz - PL.z) > near || !losClear(PL.x, 1.0, PL.z, tx, 1.0, tz));
+  // 바닥 화살표와 길잡이 표시 (room-guide.js)
+  GUIDE.update(dt, show ? { x: tx, z: tz, key, y: ty, px, pz } : null, lfAtCPU(PL.x, PL.z));
 }
 
 // ── 화면 전환 ──
@@ -6667,20 +6678,8 @@ function showResult() {
 }
 
 
-// 화살표가 가리킬 자리: 목표까지 걸어갈 길에서 지금 곧장 보이는 가장 먼 곳 (벽이나 사물함 너머를 곧장 가리키면 헤맨다)
-const GUIDE = { t: 0, k: '', x: 0, z: 0 };
-function guideTo(tx, tz, key) {
-  if (G.t < GUIDE.t && GUIDE.k === key) return GUIDE;
-  GUIDE.t = G.t + 0.25; GUIDE.k = key; GUIDE.x = tx; GUIDE.z = tz;
-  if (losClear(PL.x, 1.0, PL.z, tx, 1.0, tz)) return GUIDE;
-  const path = navPath(PL.x, PL.z, tx, tz);
-  for (let i = 0; i < path.length; i++) {
-    const c = path[i], d = Math.hypot(c.x - PL.x, c.z - PL.z);
-    if (d > 1.2 && i > 3 && !losClear(PL.x, 1.0, PL.z, c.x, 1.0, c.z)) break;
-    if (d > 0.6) { GUIDE.x = c.x; GUIDE.z = c.z; }
-  }
-  return GUIDE;
-}
+// 길 안내: 바닥에 깔리는 화살표와 다음에 갈 자리에 뜨는 표시 (고시원·찜질방이 같이 쓴다)
+const GUIDE = makeGuide({ THREE, scene, camera, nav: NAV, navFree, floorAt, fog: LU, player: PL, box: $('obj') });
 // 길찾기 격자 위의 가장 짧은 길 (a → b)
 function navPath(ax, az, bx, bz) {
   const nx = NAV.nx, n = nx * NAV.nz, d = new Int32Array(n).fill(-1), q = new Int32Array(n);
@@ -6839,7 +6838,7 @@ function resetWorld() {
   resetLights();
   playerReset(); weaponsReset();
   Object.assign(G, { t: 0, playT: 0, kills: 0, phase: 'start', event: false, eventT: 0, revealT: -1, spawnAcc: 0, overT: 0, exitT: 0, heartT: 0, chorusT: 0, navT: 0, ease: EASE0, ending: false, sweep: [], said: false, rattleT: 0 });
-  GUIDE.t = 0;
+  GUIDE.reset();
   TORCH.on = 0; TORCH.want = false;
   lastKills = -1;
   $('swap').hidden = true;
@@ -7128,7 +7127,7 @@ requestAnimationFrame(frame);
 // 시험용 손잡이
 window.__fh = {
   G, PL, WEP, live, FIX, LF, LEVEL, renderer, camera, scene, NAV, navIdx, navFree, losClear, startReload, switchWeapon, INPUT, ROOM, HOLE, TORCH, LOCKER, SLEEP,
-  start: startGame, gate: gateShow, gateOpen, LINK, LINK_KILLS, skip: () => { if (G.state === 'door') { DS.t = 4.1; DS.fading = false; enterJjim(); } },
+  start: startGame, gate: gateShow, gateOpen, LINK, LINK_KILLS, guide: GUIDE, scene, floorAt, skip: () => { if (G.state === 'door') { DS.t = 4.1; DS.fading = false; enterJjim(); } },
   tp(x, z, yaw, pitch) { PL.x = x; PL.z = z; if (yaw !== undefined) PL.yaw = yaw; if (pitch !== undefined) PL.pitch = pitch; PL.y = floorAt(x, z); PL.room = roomAt(x, z); PL.crouch = crouchTarget(); PL.eye = PL.y + EYE - 0.42 * PL.crouch; applyCamera(0); },
   look(yaw, pitch) { PL.yaw = yaw; PL.pitch = pitch || 0; },
   move(x, z) { INPUT.keys.x = x; INPUT.keys.z = z; },

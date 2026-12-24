@@ -11,12 +11,20 @@ const ui=$('ui'),g=ui.getContext('2d'),canvas=$('world');
 const renderer=new T.WebGLRenderer({canvas,antialias:true,alpha:false,powerPreference:'high-performance'});fitNearPlane(renderer);
 const scene=new T.Scene(),camera=new T.PerspectiveCamera(45,1,.025,240), OUTLINE={px:{value:1},res:{value:new T.Vector2(1,1)}};
 scene.add(camera);
+// 계단은 1인칭이다. 손과 쌍권총은 따로 그린다 (다가온 사람 몸에 파묻히지 않게, 고시원·찜질방과 같은 방식)
+const vmScene=new T.Scene(),vmCamera=new T.PerspectiveCamera(56,1,.01,10);
+vmScene.add(vmCamera);
+// 가로 화면은 세로 시야각 고정, 좁은 화면은 가로 시야각이 너무 좁아지지 않게 세로를 넓힌다 (고시원·찜질방과 같은 값)
+function fovFor(aspect,landscapeV,portraitH,cap){
+ return Math.min(cap,Math.max(landscapeV,2*Math.atan(Math.tan(portraitH*PI/360)/aspect)*180/PI))
+}
 let W,H,S,D,A,mobile;
 function resize(){
  W=innerWidth;H=innerHeight;A=W/H;S=Math.min(W,H);mobile=matchMedia('(pointer:coarse)').matches||A<.87;
  D=Math.max(.72,Math.min(devicePixelRatio||1,2,Math.sqrt(1320000/(W*H))));
  renderer.setPixelRatio(D);renderer.setSize(W,H,false);ui.width=Math.round(W*D);ui.height=Math.round(H*D);
- g.setTransform(D,0,0,D,0,0);camera.aspect=A;camera.updateProjectionMatrix();OUTLINE.res.value.set(canvas.width,canvas.height)
+ g.setTransform(D,0,0,D,0,0);camera.aspect=A;camera.updateProjectionMatrix();OUTLINE.res.value.set(canvas.width,canvas.height);
+ vmCamera.aspect=A;vmCamera.fov=fovFor(A,52,48,78);vmCamera.updateProjectionMatrix()
 }
 resize();window.addEventListener('resize',resize);
 
@@ -959,13 +967,6 @@ for(let z of [-.19,.168,.313])barrel(0,.211,z,.012,.09,brass,false);
 cyl(rifle,0,.305,.076,.049,.078,rim,14);
 rod(rifle,.058,.044,.253,.188,.098,.34,.02,gunmetal);orb(rifle,.189,.099,.34,.037,.037,.037,rim);
 for(let n of [-1,1])rod(rifle,0,-.02,-.32,n*.197,-.25,-.432,.016,gunmetal,true);
-const sidearm=group(camera);
-box(sidearm,0,0,0,.104,.113,.377,gunmetal,true);
-box(sidearm,0,.043,-.015,.109,.057,.367,gunedge,true);
-box(sidearm,0,.086,.096,.071,.036,.051,rim,true);box(sidearm,0,.085,-.175,.016,.032,.023,brass);
-box(sidearm,0,-.104,.118,.082,.195,.144,ink,true);
-orb(sidearm,.01,-.131,.124,.08,.09,.108,0xf1ba97,true);rod(sidearm,.02,-.179,.191,.171,-.29,.49,.091,0xf7faff,true);
-for(let n of [-1,1])for(let j=0;j<5;j++)box(sidearm,n*.056,.021,.033+j*.02,.008,.089,.009,rim);
 function guestFace(chao,emotion){
  return paintTex(512,512,c=>{
   const hurt=emotion==='struggle',wink=emotion==='wink',brown='#2b1721';
@@ -1230,14 +1231,88 @@ function sfx(n){
 
 try{muted=!!JSON.parse(localStorage.getItem('fh_muted'))}catch(e){}
 const fogSteps=new T.Fog(0x9da29f,6,21),fogSky=new T.Fog(0xffefe2,20,75);
-// Third-person on the steps. The objective becomes the rifle when the door opens.
-let dist=0, walking=0, pace=0, hold=0, foot=.35, shot=-10, knock=-4, nextHit=0;
+// 계단은 1인칭으로 올라간다. 문이 열리면 목표가 라이플로 바뀐다.
+let dist=0, walking=0, pace=0, hold=0, foot=.35, shot=-10, knock=-4, nextHit=0, shove=0, gaze=0;
 let keys=false, grip=null, pinch=null, targets=[], spot, scorePop=-1, count=LINK_KILLS;
-const runner=newActor(stairs,0,true,'#4fb0ee',false);
-const gunSocket=runner.R.wrR;
-gunSocket.add(sidearm);
-sidearm.position.set(0,0,.095);sidearm.rotation.y=Math.PI;sidearm.scale.setScalar(.85);
-sidearm.children.slice(5,7).forEach(m=>m.visible=false);
+random();   // 예전에 여기서 만들던 3인칭 주인공 몫 (뒤에 오는 사람들 자리가 바뀌지 않게 난수 순서를 그대로 둔다)
+// ── 손과 쌍권총 (고시원·찜질방과 같은 모양) ──
+const VMM={skin:toon('#ffcfb0'),sleeve:toon('#4fb0ee'),cuff:toon('#ffffff'),gun:toon('#26252c'),gunHi:toon('#848793')};
+vmScene.add(new T.HemisphereLight(0xffffff,0x8f7a46,1.4));
+const vmKey=new T.DirectionalLight(0xffffff,1.5);vmKey.position.set(-.6,1.2,.6);vmScene.add(vmKey);
+const flashTex=paintTex(128,128,c=>{
+ c.translate(64,64);
+ const star=(col,inner,outer,turn)=>{c.fillStyle=col;c.beginPath();for(let i=0;i<=16;i++){const a=i/16*TAU+turn,r=i%2?inner:outer;c[i?'lineTo':'moveTo'](cos(a)*r,sin(a)*r)}c.fill()};
+ star('#ff9a1a',22,62,0);star('#ffe14d',14,40,.2);
+ c.fillStyle='#ffffff';c.beginPath();c.arc(0,0,13,0,TAU);c.fill()
+});
+const VGS=1.15;   // 손에 든 권총 크기
+function pistolGeo(){
+ const slide=new T.BoxGeometry(.046,.054,.2);slide.translate(0,.03,.06);
+ const muzzle=new T.CylinderGeometry(.013,.013,.014,10);muzzle.rotateX(PI/2);muzzle.translate(0,.035,.162);
+ const sight=new T.BoxGeometry(.012,.014,.012);sight.translate(0,.062,.14);
+ const rsight=new T.BoxGeometry(.03,.012,.012);rsight.translate(0,.062,-.03);
+ const grip=new T.BoxGeometry(.04,.12,.058);grip.rotateX(-.28);grip.translate(0,-.04,-.02);
+ const guard=new T.TorusGeometry(.026,.008,6,12,PI);guard.rotateY(PI/2);guard.rotateX(PI);guard.translate(0,-.002,.03);
+ const frame=new T.BoxGeometry(.042,.03,.15);frame.translate(0,-.006,.05);
+ const top=mergeGeos([slide,muzzle,sight,rsight]),low=mergeGeos([grip,guard,frame]);
+ for(const geo of [top,low]){geo.scale(VGS,VGS,VGS);geo.rotateY(PI)}
+ return {top,low}
+}
+function gripHandGeo(){
+ const palm=G3.ell(.05,.05,.047,16,12);palm.translate(.026,-.065,-.07);
+ const parts=[palm];
+ for(let f=0;f<4;f++){const finger=G3.ell(.051,.018,.045,14,10);finger.translate(.025,-.027-f*.022,-.038);parts.push(finger)}
+ const thumb=G3.ell(.027,.018,.042,14,10);thumb.rotateX(-.25);thumb.translate(.066,-.028,-.055);parts.push(thumb);
+ const geo=mergeGeos(parts);geo.rotateY(PI);geo.scale(.82,.82,.82);
+ return geo
+}
+const GUN_G=pistolGeo(),HAND_G=gripHandGeo(),vmRoot=group(vmCamera);
+// 손목에서 화면 밖(아래 뒤쪽)으로 빠지는 소매
+function forearm(parent,x,y,z,dir,len=.55,r=.05){
+ const fa=group(parent,x,y,z);fa.quaternion.setFromUnitVectors(limbDown,dir.clone().normalize());
+ const wristG=G3.cap(r*.66,.03,10);wristG.translate(0,-.012,0);mesh(fa,wristG,VMM.skin,0,0,0,true);
+ const cuffG=new T.CylinderGeometry(r*1.08,r*1.08,.034,16);cuffG.translate(0,-.046,0);mesh(fa,cuffG,VMM.cuff,0,0,0,true);
+ const sleeveG=G3.cap(r,len,14);sleeveG.translate(0,-.06-len/2,0);mesh(fa,sleeveG,VMM.sleeve,0,0,0,true);
+ return fa
+}
+function makeArm(side){
+ // side: 1 오른손, -1 왼손 (거울)
+ const arm=group(vmRoot),inner=group(arm);inner.scale.x=side;
+ const gun=group(inner),slide=mesh(gun,GUN_G.top,VMM.gunHi,0,0,0,true);
+ mesh(gun,GUN_G.low,VMM.gun,0,0,0,true);mesh(gun,HAND_G,VMM.skin,0,0,0,true);
+ forearm(inner,.004,-.112,.05,V(.3,-.62,.72));
+ const flash=new T.Sprite(new T.SpriteMaterial({map:flashTex,transparent:true,depthWrite:false,blending:T.AdditiveBlending}));
+ flash.position.set(0,.043,-.22);flash.scale.set(.1,.1,1);flash.visible=false;gun.add(flash);
+ return {g:arm,slide,flash,side,rec:0,flashT:0,slideT:0}
+}
+const arms=[makeArm(1),makeArm(-1)];
+const VMS={aimY:0,aimP:0,gunY:0,gunP:0,gunT:-1,t:0,spin:0};
+// 누른 자리 쪽 손이 쏜다. 총이 그쪽을 가리킨다
+function vmFire(x,y){
+ const f=H/2/Math.tan(camera.fov*PI/360),arm=arms[x<W/2?1:0];
+ arm.rec=1;arm.flashT=.055;arm.slideT=.09;
+ VMS.spin+=2.4;arm.flash.material.rotation=VMS.spin;const fs=.09+.03*Math.abs(sin(VMS.spin*3));arm.flash.scale.set(fs,fs,1);
+ VMS.gunY=clamp(-Math.atan((x-W/2)/f)*.62,-.5,.5);VMS.gunP=clamp(Math.atan((H/2-y)/f)*.5,-.3,.3);VMS.gunT=time+.28
+}
+function vmTick(dt){
+ VMS.t+=dt;
+ if(time>VMS.gunT)VMS.gunY=VMS.gunP=0;
+ VMS.aimY=spring(VMS.aimY,VMS.gunY,dt*(VMS.gunY?34:9));VMS.aimP=spring(VMS.aimP,VMS.gunP,dt*(VMS.gunP?34:9));
+ const bash=Math.exp(-(time-knock)*9),bob=walking;
+ // 좁은 세로 화면에서는 총을 가운데 아래로 모은다 (층계참에서 눈높이로 다가온 사람 얼굴을 가리지 않게 방보다 조금 더 내려 든다)
+ const k=clamp((A-.55)/1.1),wide=clamp((A-1.8)/.5);
+ const lx=mix(.088,.19,k)+wide*.03,ly=mix(-.255,-.128,k)-wide*.012,lz=mix(-.64,-.48,k)-wide*.1;
+ vmRoot.position.set(sin(pace)*.011*bob,-Math.abs(cos(pace))*.012*bob+sin(VMS.t*1.7)*.0025-.045*bash,.03*bash);
+ vmRoot.rotation.set(VMS.aimP+.16*bash,VMS.aimY,.05*bash);
+ for(const arm of arms){
+  arm.rec=spring(arm.rec,0,dt*11);
+  arm.flashT-=dt;arm.flash.visible=arm.flashT>0;
+  arm.slideT-=dt;arm.slide.position.z=arm.slideT>0?.035:spring(arm.slide.position.z,0,dt*30);
+  const s=arm.side;
+  arm.g.position.set(lx*s-sin(pace+(s>0?0:1.2))*.004*bob,ly+arm.rec*.01,lz+arm.rec*.05);
+  arm.g.rotation.set(.02+arm.rec*.3,.07*s,.1*s)
+ }
+}
 const troop=[[5.45,-.56,0],[8.1,.64,7],[11.8,-.58,10],[15.5,.67,9],[18.7,-.72,1],[21.62,.46,8],[24.6,-.53,5],[28.3,.49,3],[31.92,-.52,6],[35.5,.56,2],[38.72,-.66,13]]
  .map(([d,side,k])=>Object.assign(newActor(stairs,k,false,CROWD_COLORS.shirt[k]),{base:d,d,side}));
 const nearStair=()=>troop.find(a=>a.dead<0);
@@ -1253,44 +1328,43 @@ function climbTick(dt){
    hold=gap<=1.68?hold+dt:0;
    if(hold>1.48){
     hold=0;front.d=Math.min(front.base,front.d+.54);knock=time;
-    dist=Math.max(0,dist-.9);sfx('bump')
+    // 밀려난 만큼은 눈이 한 번에 튀지 않고 미끄러지듯 물러난다
+    const was=dist;dist=Math.max(0,dist-.9);shove+=was-dist;sfx('bump')
    }
   }
  }
  walking=spring(walking,run>0?1:0,dt*14);pace+=run*dt*3.35;
  dist+=run*dt;foot-=run*dt;
+ shove=spring(shove,0,dt*8);
+ // 시선은 늘 계단 위쪽을 조금 올려다본다. 앞쪽 기울기는 아주 조금만 따라간다 (층마다 고개를 끄덕이듯 오르내리면 멀미가 난다)
+ gaze=spring(gaze,stairH(dist+shove+2.4)-stairH(dist+shove),dt*6);
+ vmTick(dt);
  if(foot<=0){sfx('step');foot+=.929}
  if(dist>12.72+moreSteps&&dist-run*dt<=12.72+moreSteps)sfx('door');
  if(dist>=routeEnd)change('roof')
 }
+const EYE=1.36;   // 눈높이 (고시원·찜질방과 같다)
 function climb(){
- const ground=stairH(dist),rise=stairH(dist+2.4)-ground;
+ const here=dist+shove,ground=stairH(here);
  const kick=Math.exp(-(time-shot)*14),bash=Math.exp(-(time-knock)*9);
- const px=A<.75?-.32:-.48;
- // Keep the player's head below the attacker's face, even on the short landings.
- view(.12,ground+2.055+.02*walking*sin(pace),1.855-dist,0,ground+1.19+.79*rise+.125*kick-.21*bash,-dist-2.25,A<.79?77:65,.012*walking*sin(pace)+bash*.043);
+ // 눈은 계단 한가운데, 발 디딜 때마다 아주 조금만 오르내린다 (좌우로 흔들지 않는다)
+ const eye=ground+EYE+.012*walking*Math.abs(sin(pace))-.03*bash;
+ view(0,eye,-here,0,eye+.3+.14*gaze+.05*kick+.2*bash,-here-2.4,fovFor(A,64,70,120),bash*.04);
  roofDoor.rotation.y=1.68*seg(dist,12.72+moreSteps,14.56+moreSteps);
- pose(runner,px,stairSurface(dist),-dist,PI,'idle',walking,pace);
- const rr=runner.R;
- rr.shR.rotation.set(-1.5-.22*rise-kick*.35,0,-.1);
- rr.elR.rotation.x=-.18; rr.wrR.rotation.x=1.68+.16*rise;
- if(shot>-1){
-  const look=troop.find(a=>a.dead===shot);
-  rr.torso.rotation.y=look?-Math.atan2(look.side-px,Math.max(1,look.d-dist))*(1-seg(time-shot,.12,.39)):0;
- }
  for(const a of troop){
   a.group.visible=false;
-  const gap=a.d-dist,k=a.dead<0?-1:time-a.dead;
-  if(k>1.1||gap<.15||gap>10.1)continue;
+  const gap=a.d-here,k=a.dead<0?-1:time-a.dead;
+  // 쓰러진 사람은 내가 밟고 지나가기 전에 사라진다 (눈앞에서 몸이 화면을 뚫지 않게)
+  if(k>1.1||gap<(k<0?.15:.7)||gap>10.1)continue;
   const x=a.side*mix(.59,1,seg(gap,1.59,4.2));
-  pose(a,x,stairSurface(a.d),-a.d,-Math.atan2(x-px,gap),k>=0?'dead':gap<5.68?'reach':'idle',k<0&&gap>1.62&&gap<5.68?.97:0,a.walk,k);
+  pose(a,x,stairSurface(a.d),-a.d,-Math.atan2(x,gap),k>=0?'dead':gap<5.68?'reach':'idle',k<0&&gap>1.62&&gap<5.68?.97:0,a.walk,k);
   if(k<0)aimTarget(a);
   else{
    // Rest the fallen figure on the slope rather than under the steps.
    const lay=seg(k,0,.44),slope=Math.atan2(stairH(a.d+1.22)-stairH(a.d),1.22);
    a.R.root.rotation.x+=slope*lay;
    a.R.root.position.y+=.069*lay+.147*sin(PI*lay);
-   a.R.root.scale.setScalar(1-seg(k,.711,1.082))
+   a.R.root.scale.setScalar((1-seg(k,.711,1.082))*seg(gap,.7,1.3))
   }
  }
 }
@@ -1999,7 +2073,7 @@ function focusView(t){
 }
 
 const scales=[27,12,5.4,3.18];
-let zoom=0,span=scales[0],aimX=midX,aimZ=2.4,panX=aimX,panZ=aimZ,lastShot=null,queued=null,scopeStart=0;
+let zoom=0,span=scales[0],aimX=midX,aimZ=2.4,panX=aimX,panZ=aimZ,lastShot=null,queued=null,scopeStart=0,shotOnce=false;
 const streetMobs=[];
 for(let i=0;i<3;i++)surround[i].forEach((a,n)=>{a.station=i;a.slot=n});
 // Loose targets are independent of the rescue groups.
@@ -2140,16 +2214,17 @@ function scopeTick(dt){
   const force=grip?.drag?35:15;
   aimX=spring(aimX,panX,force*dt);aimZ=spring(aimZ,panZ,force*dt);span=spring(span,scales[zoom],dt*13);
   if(queued&&time-queued.t>=.075){
-   lastShot=queued;queued=null;shot=time;sfx('rifle');nextHit=time+.48;
+   lastShot=queued;queued=null;shot=time;sfx('rifle');nextHit=time+.48;shotOnce=true;
    onRifleHit(lastShot.a)
   }
+  if(shootSoon&&!queued&&time>=nextHit&&firing()){if(time<=shootSoon)fire(W/2,H/2);shootSoon=0}
  }else if(state==='watch')watchTick(dt);
  else if(age>=.72){focus=-1;change('free')}
 }
 
-function release(){grip=null;keys=false;pinch=null}
+function release(){grip=null;keys=false;pinch=null;shootId=null;shootSoon=0;shootBtn.classList.remove('down')}
 function change(s){
- state=s;age=0;release();targets=[];queued=null;
+ state=s;age=0;release();targets=[];queued=null;syncShoot();
  if(s==='take')sfx('load');
  if(s==='free'&&!scopeStart){scopeStart=time;shot=-10;nextHit=0;lastShot=null}
  if(s==='return')lastShot=null;
@@ -2166,7 +2241,7 @@ function leave(){
 }
 function pause(value){
  if(state==='out')return;
- release();paused=value;
+ release();paused=value;syncShoot();
  $('menu').hidden=!paused;$('pause').hidden=paused;
  $('leave').hidden=queued!=null||state==='watch'||state==='return';
  if(paused){$('resume').focus();ac?.suspend().catch(()=>{})}
@@ -2175,7 +2250,40 @@ function pause(value){
 $('pause').onclick=()=>pause(true);
 $('resume').onclick=()=>pause(false);
 $('leave').onclick=exitRoom;
-const zoomPoint=()=>({x:W-48,y:H-51});
+// ── 저격 발사 버튼: 화면 가운데 조준점으로 쏜다 (화면을 톡 눌러 쏘는 것도 그대로 된다). 고시원·찜질방 발사 버튼과 같은 자리 ──
+// (옛 페이지가 휴대폰에 남아 있어 버튼 자리가 없으면 여기서 만든다)
+const shootBtn=$('shoot')||document.body.appendChild(Object.assign(document.createElement('button'),{id:'shoot',hidden:true,textContent:'●',
+ style:'position:fixed;right:20px;bottom:26px;width:96px;height:96px;min-width:0;padding:0;border:3px solid #1f1a24;border-radius:50%;background:#fff;font-size:34px'}));
+let shootId=null,shootBox=null,shootShown=false,shootWait=false,shootHint=false,shootSoon=0;
+shootBtn.addEventListener('pointerdown',e=>{
+ e.preventDefault();e.stopPropagation();
+ if(e.button!==0||shootId!==null||paused||!firing())return;
+ startAudio();shootId=e.pointerId;
+ try{shootBtn.setPointerCapture(e.pointerId)}catch(err){}
+ shootBtn.classList.add('down');
+ // 노리쇠가 아직 돌아오는 중이면 버린 입력으로 두지 않고, 준비되는 대로 쏜다
+ if(queued||time<nextHit)shootSoon=time+.62;else fire(W/2,H/2)
+});
+for(const evt of ['pointerup','pointercancel','lostpointercapture'])shootBtn.addEventListener(evt,e=>{
+ if(e.pointerId!==shootId)return;
+ shootId=null;shootBtn.classList.remove('down')
+});
+// 손가락으로 하는 화면에서만 보인다 (마우스는 클릭이나 스페이스로 쏜다)
+function syncShoot(){
+ const show=firing()&&mobile&&!paused;
+ if(show!==shootShown){
+  shootShown=show;shootBtn.hidden=!show;
+  if(!show){shootId=null;shootBtn.classList.remove('down')}
+  shootBox=show?shootBtn.getBoundingClientRect():null
+ }
+ if(!show)return;
+ const wait=queued!=null||time<nextHit;
+ if(wait!==shootWait){shootWait=wait;shootBtn.classList.toggle('wait',wait)}
+ if(shootHint===shotOnce){shootHint=!shotOnce;shootBtn.classList.toggle('hint',shootHint)}
+}
+addEventListener('resize',()=>{if(shootShown)shootBox=shootBtn.getBoundingClientRect()});
+// 확대 버튼: 발사 버튼이 있으면 그 왼쪽 옆으로 비켜 선다
+const zoomPoint=()=>shootBox?({x:shootBox.left-37,y:H-51}):({x:W-48,y:H-51});
 function moveAim(x,z){panX=clamp(x,-30,10);panZ=clamp(z,-2.6,18.5)}
 function magnify(n,x=W/2,y=H/2,loop=false){
  if(!firing()||paused||queued)return;
@@ -2209,7 +2317,7 @@ function fire(x,y){
  if(paused||time<nextHit||queued)return;
  const p=pick(x,y);
  if(stage()){
-  shot=time;nextHit=time+.206;sfx('shot');
+  shot=time;nextHit=time+.206;sfx('shot');vmFire(x,y);
   if(p&&p.a.dead<0){p.a.dead=time;count++;scorePop=time;hold=0;lastShot={x,y,a:p.a}}
   else lastShot=null
  }else if(firing()&&Math.hypot(x-W/2,y-H/2)<S*.478){
@@ -2249,7 +2357,8 @@ function move(id,x,y){
  }
  if(grip.id!==id)return;
  if(Math.hypot(grip.x-x,grip.y-y)>7)grip.drag=true;
- if(grip.drag)moveAim(grip.ox+(grip.x-x)*span/S,grip.oz+(grip.y-y)*span*1.915/S)
+ // 끄는 방향으로 조준이 따라간다 (오른쪽으로 끌면 오른쪽을 본다. 고시원·찜질방 둘러보기와 같은 방향)
+ if(grip.drag)moveAim(grip.ox+(x-grip.x)*span/S,grip.oz+(y-grip.y)*span*1.915/S)
 }
 ui.addEventListener('pointerdown',e=>{
  e.preventDefault();if(e.button!==0)return;
@@ -2300,7 +2409,10 @@ function speaker(){
 }
 function hud(){
  const q=unit(),cx=W/2,cy=H/2;
+ // 휴대폰이 그래픽을 다시 띄우면 2D 캔버스의 배율이 풀린다 (글자와 조준경이 왼쪽 위 구석에 작게 그려짐). 매번 다시 건다
+ g.setTransform(D,0,0,D,0,0);
  g.clearRect(0,0,W,H);g.lineCap='round';g.lineJoin='round';
+ syncShoot();
  if(scope()){
   if(state==='watch'&&focus===2)foley(spinTime(6.31+followTime));
   if(state==='watch'&&focus===1&&followTime>2.73&&followTime<3.12){
@@ -2353,7 +2465,7 @@ function hud(){
   txt(g,['1×','2.3×','5×','8.5×'][zoom],z.x,z.y-2,14,snow);
   for(let j=0;j<4;j++)circ(z.x-9+j*6,z.y+12,1.64,j===zoom?gold:'#677582');
   outlined(tr('총 내려놓기'),15,z.y,14,snow,'left',3);
-  if(time-scopeStart<7&&!lastShot){
+  if(!shotOnce){
    const hintY=A<.75?Math.min(H-133,cy+S*.626):H-59;
    const hint=tr('드래그로 이동')+'  ·  '+tr(mobile?'톡 눌러 발사':'클릭해 발사');
    outlined(hint,cx,hintY,Math.min(q*15,(W-45)/17));
@@ -2386,12 +2498,14 @@ function render(){
  if(stage())climb();
  else if(scope())scopeScene();
  else onRoof();
- renderer.render(scene,camera);hud()
+ renderer.render(scene,camera);
+ if(stage()){renderer.autoClear=false;renderer.clearDepth();renderer.render(vmScene,vmCamera);renderer.autoClear=true}
+ hud()
 }
 let last=performance.now(),lost=false;
 function frame(t){
  const dt=clamp((t-last)/1000,0,.1);last=t;
- if(!paused&&!document.hidden&&!lost){
+ if(!paused&&!document.hidden&&!lost&&!window.__fhManual){
   const n=Math.max(1,Math.ceil(dt*70));
   if(dt>0)for(let i=0;i<n&&!paused;i++)tick(dt/n);
   render()
@@ -2403,3 +2517,14 @@ canvas.addEventListener('webglcontextrestored',()=>{lost=false;$('load').hidden=
 render();$('load').hidden=true;$('pause').hidden=false;last=performance.now();
 requestAnimationFrame(frame);
 
+// 시험용 손잡이
+window.__fh={
+ get state(){return state},get dist(){return dist},set dist(v){dist=v},get time(){return time},
+ get targets(){return targets.map(t=>({x:t.x,y:t.y,r:t.r,hx:t.h.x,hy:t.h.y,dead:t.a.dead}))},
+ sim(sec,step=1/60){const n=Math.round(sec/step);for(let i=0;i<n;i++)tick(step);render()},
+ render,tick,change,press,move,fire,pause,
+ info(){return {state,dist,time,count,grip:grip&&{id:grip.id,walk:!!grip.walk,drag:!!grip.drag},pinch:!!pinch,shot,nextHit,knock,hold,walking,zoom,panX,panZ,aimX,aimZ,span,W,H,mobile,paused,queued:!!queued,shotOnce,saved:saved(),zoomAt:zoomPoint(),troop:troop.map(a=>[+a.d.toFixed(2),a.dead])}},
+ set(o){if('panX' in o)panX=aimX=o.panX;if('panZ' in o)panZ=aimZ=o.panZ;if('zoom' in o){zoom=o.zoom;span=scales[zoom]}if('keys' in o)keys=o.keys},
+ mobs:()=>mobRigs.filter(a=>a.station!==undefined&&a.dead<0).length,
+ renderer,camera,vmCamera,scene,vmScene
+};
