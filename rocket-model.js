@@ -7,7 +7,8 @@ export function rocketWarheadGeo(THREE, mergeGeos) {
 }
 export function buildRocketModel(THREE, mk, outM, warhead) {
   const g = new THREE.Group();
-  const olive = mk(0x56653a), oliveDk = mk(0x3c4728), wood = mk(0x8a4f2a), black = mk(0x232227), steel = mk(0x7c7f86), tip = mk(0x2b2b30), war = mk(0x77843f);
+  // 순화버전(window.HG_MILD)이면 물풍선 발사기 색
+  const M = !!globalThis.HG_MILD, olive = mk(M ? 0x2f9be6 : 0x56653a), oliveDk = mk(M ? 0xff8b2e : 0x3c4728), wood = mk(M ? 0x74cc2c : 0x8a4f2a), black = mk(M ? 0x57ad1c : 0x232227), steel = mk(M ? 0xffffff : 0x7c7f86), tip = mk(M ? 0xffdc45 : 0x2b2b30), war = mk(M ? 0xff7db8 : 0x77843f);
   const part = (geo, mat, x, y, z, outline = true, parent = g) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); parent.add(m); if (outline) m.add(new THREE.Mesh(geo, outM)); return m; };
   const tube = new THREE.CylinderGeometry(0.043, 0.043, 0.96, 16); tube.rotateX(Math.PI / 2);
   part(tube, olive, 0, 0, -0.14);

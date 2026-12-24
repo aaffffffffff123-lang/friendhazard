@@ -672,7 +672,7 @@ if (!window.CSS || !CSS.supports || !CSS.supports('touch-action', 'pan-x pan-y')
 <link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2064%2064%27%3E%3Ccircle%20cx%3D%2732%27%20cy%3D%2734%27%20r%3D%2727%27%20fill%3D%27%23ffdcc6%27%20stroke%3D%27%231f1a24%27%20stroke-width%3D%273%27/%3E%3Cpath%20d%3D%27M6%2030C6%2012%2020%205%2033%205s26%208%2025%2025c-6-9-16-12-27-12S12%2021%206%2030z%27%20fill%3D%27%231c1519%27/%3E%3Cellipse%20cx%3D%2722%27%20cy%3D%2735%27%20rx%3D%277%27%20ry%3D%278.5%27%20fill%3D%27%233a1f12%27/%3E%3Cellipse%20cx%3D%2742%27%20cy%3D%2735%27%20rx%3D%277%27%20ry%3D%278.5%27%20fill%3D%27%233a1f12%27/%3E%3Ccircle%20cx%3D%2719.5%27%20cy%3D%2731.5%27%20r%3D%273%27%20fill%3D%27%23fff%27/%3E%3Ccircle%20cx%3D%2739.5%27%20cy%3D%2731.5%27%20r%3D%273%27%20fill%3D%27%23fff%27/%3E%3Cpath%20d%3D%27M26%2047q6%205%2012%200%27%20fill%3D%27none%27%20stroke%3D%27%238c3a3a%27%20stroke-width%3D%272.6%27%20stroke-linecap%3D%27round%27/%3E%3C/svg%3E">
 <title>친구하자드 — 찜질방</title>
 <script src="./stage-link.js?sites=1" data-room="jjimjil"></script>
-<script src="./lang.js?v=st1"></script>
+<script src="./lang.js?v=kr1"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <script>
@@ -986,7 +986,7 @@ import { bindRoomTouch, makeTapAim, makeFollow, tapButton } from './room-touch.j
 import { makeSfxBank, makeSweeper, recordLoop, glide, softCeiling, makeLagWatch } from './sfx-bank.js';
 import { glGuard } from './gl-guard.js';
 import { makeGuide } from './room-guide.js?v=2';
-import { rocketWarheadGeo, buildRocketModel } from './rocket-model.js';
+import { rocketWarheadGeo, buildRocketModel } from './rocket-model.js?v=2';
 import * as THREE from './three.module.min.js';
 if (FHStage.entry) {
 window.__fhReady = true;
@@ -1011,6 +1011,10 @@ const store = {
   set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* 저장이 막힌 환경 */ } },
 };
 const QS = new URLSearchParams(location.search);
+// 순화버전(window.HG_MILD): 총은 물총, 로켓은 물풍선. 피 대신 물이 튀고, 맞은 사람은 드러누워 운다. 원본은 그대로다.
+const MILD = !!window.HG_MILD, alt = (a, b) => MILD ? b : a;
+if (MILD) document.head.insertAdjacentHTML('beforeend', '<style>:root{--knife:#2f9be6}svg.gun>path:first-child,svg.sg>path:first-child{fill:#ff8b2e}svg.knife>path:first-child{fill:#ffdc45}svg.knife>path:last-child{stroke:#ff74b1}:is(.site .tag,#perks,#perkNotice) svg [fill="#b8642c"]{fill:#7bd02f}:is(.site .tag,#perks,#perkNotice) svg [fill="#c9742f"]{fill:#7bd02f}:is(.site .tag,#perks,#perkNotice) svg [fill="#8a4f2a"]{fill:#7bd02f}:is(.site .tag,#perks,#perkNotice) svg [fill="#aab0bd"]{fill:#ff9d4a}:is(.site .tag,#perks,#perkNotice) svg [fill="#737885"]{fill:#ff8b2e}:is(.site .tag,#perks,#perkNotice) svg [fill="#494955"]{fill:#4fb4f0}:is(.site .tag,#perks,#perkNotice) svg [fill="#454f2c"]{fill:#1f7fc4}:is(.site .tag,#perks,#perkNotice) svg [fill="#6f8040"]{fill:#2f9be6}:is(.site .tag,#perks,#perkNotice) svg [fill="#93a64c"]{fill:#ff7db8}:is(.site .tag,#perks,#perkNotice) svg [stroke="#a9bb6c"]{stroke:#a9dcfb}:is(svg.rk,svg.sg,#swapIcon) [fill="#56653a"]{fill:#2f9be6}:is(svg.rk,svg.sg,#swapIcon) [fill="#77843f"]{fill:#ff7db8}:is(svg.rk,svg.sg,#swapIcon) [fill="#3c4728"]{fill:#1f7fc4}:is(svg.rk,svg.sg,#swapIcon) [fill="#8a4f2a"]{fill:#7bd02f}#swapIcon>path:first-child[fill="#1f1a24"]{fill:#ff8b2e}</style>');
+
 // 처음엔 주 입력장치로 짐작하고, 실제로 손가락·마우스가 들어오면 그쪽으로 바꾼다
 let IS_TOUCH = !!(window.matchMedia && window.matchMedia('(pointer: coarse)').matches);
 if (QS.has('desk')) IS_TOUCH = false;
@@ -1238,6 +1242,13 @@ function sfxPistol(pan = 0) {
   if (bank('pistol', 1, pan * 0.5, 0.85)) return;
   const t = ac.currentTime + 0.002, r = rand(0.93, 1.07);
   const out = outChain(0.95, pan * 0.5, 0.85);
+  if (MILD) {   // 물총: 찍!
+    const j = noiseN(1), jb = filt('bandpass', 4200, 1), jg = gainN(0), jp = oscN('sine', 1200), jo = gainN(0);
+    jb.frequency.setValueAtTime(5600, t); jb.frequency.exponentialRampToValueAtTime(1500, t + 0.13); envAD(jg.gain, t, 0.004, 0.75, 0.13);
+    j.connect(jb).connect(jg).connect(out); j.start(t, rand(0, 2)); j.stop(t + 0.13 + 0.06);
+    jp.frequency.setValueAtTime(rand(1300, 1600), t); jp.frequency.exponentialRampToValueAtTime(420, t + 0.09); envAD(jo.gain, t, 0.003, 0.2, 0.09);
+    jp.connect(jo).connect(out); jp.start(t); jp.stop(t + 0.15); return;
+  }
   const sh = ac.createWaveShaper(); sh.curve = A.shaper; sh.connect(out);
   const n1 = noiseN(rand(0.9, 1.15)); const hp = filt('highpass', 2300, 0.7); const g1 = gainN(0);
   envAD(g1.gain, t, 0.0007, 1.0, 0.05); n1.connect(hp).connect(g1).connect(sh); n1.start(t, rand(0, 2)); n1.stop(t + 0.08);
@@ -1255,6 +1266,13 @@ function sfxShotgun() {
   if (bank('shotgun', 1, 0, 1)) return;
   const t = ac.currentTime + 0.002;
   const out = outChain(1.15, 0, 1.0);
+  if (MILD) {   // 물총: 찍!
+    const j = noiseN(1), jb = filt('bandpass', 4200, 1), jg = gainN(0), jp = oscN('sine', 1200), jo = gainN(0);
+    jb.frequency.setValueAtTime(5600, t); jb.frequency.exponentialRampToValueAtTime(1500, t + 0.34); envAD(jg.gain, t, 0.004, 1.1, 0.34);
+    j.connect(jb).connect(jg).connect(out); j.start(t, rand(0, 2)); j.stop(t + 0.34 + 0.06);
+    jp.frequency.setValueAtTime(rand(1300, 1600), t); jp.frequency.exponentialRampToValueAtTime(420, t + 0.09); envAD(jo.gain, t, 0.003, 0.2, 0.09);
+    jp.connect(jo).connect(out); jp.start(t); jp.stop(t + 0.15); return;
+  }
   const sh = ac.createWaveShaper(); sh.curve = A.shaperHard; sh.connect(out);
   const n1 = noiseN(rand(0.85, 1.0)); const hp = filt('highpass', 1600, 0.6); const g1 = gainN(0);
   envAD(g1.gain, t, 0.0008, 1.0, 0.08); n1.connect(hp).connect(g1).connect(sh); n1.start(t, rand(0, 2)); n1.stop(t + 0.12);
@@ -1921,6 +1939,13 @@ function sfxRocketLaunch() {
   if (bank('launch', 1, 0.12, 0.95)) return;
   const t = ac.currentTime + 0.002;
   const out = outChain(1.2, 0.12, 0.95);
+  if (MILD) {   // 물총: 찍!
+    const j = noiseN(1), jb = filt('bandpass', 4200, 1), jg = gainN(0), jp = oscN('sine', 1200), jo = gainN(0);
+    jb.frequency.setValueAtTime(5600, t); jb.frequency.exponentialRampToValueAtTime(1500, t + 0.42); envAD(jg.gain, t, 0.004, 1.1, 0.42);
+    j.connect(jb).connect(jg).connect(out); j.start(t, rand(0, 2)); j.stop(t + 0.42 + 0.06);
+    jp.frequency.setValueAtTime(rand(1300, 1600), t); jp.frequency.exponentialRampToValueAtTime(420, t + 0.09); envAD(jo.gain, t, 0.003, 0.2, 0.09);
+    jp.connect(jo).connect(out); jp.start(t); jp.stop(t + 0.15); return;
+  }
   const sh = ac.createWaveShaper(); sh.curve = A.shaperHard; sh.connect(out);
   const n1 = noiseN(rand(0.9, 1.05)), hp = filt('highpass', 1700, 0.6), g1 = gainN(0);
   envAD(g1.gain, t, 0.0008, 1.0, 0.07); n1.connect(hp).connect(g1).connect(sh); n1.start(t, rand(0, 2)); n1.stop(t + 0.1);
@@ -1952,6 +1977,13 @@ function sfxExplosion(dist, pan) {
   if (bank('boom', v, pan * 0.5, 1.3, dist > 14 ? 2000 : 0, Math.min(0.05, dist * 0.0025))) return;
   const t = ac.currentTime + 0.004 + Math.min(0.05, dist * 0.0025);
   const out = outChain(1.25 * v, pan * 0.5, 1.3, dist > 14 ? 2000 : 0);
+  if (MILD) {   // 물풍선: 철썩, 후두둑
+    const w = noiseN(0.9), wl = filt('lowpass', 5200, 0.7), wg = gainN(0), p = oscN('sine', 220), pg = gainN(0);
+    wl.frequency.setValueAtTime(6200, t); wl.frequency.exponentialRampToValueAtTime(420, t + 0.5); envAD(wg.gain, t, 0.003, 1.1, 0.55); w.connect(wl).connect(wg).connect(out); w.start(t, rand(0, 2)); w.stop(t + 0.7);
+    p.frequency.setValueAtTime(300, t); p.frequency.exponentialRampToValueAtTime(70, t + 0.16); envAD(pg.gain, t, 0.002, 0.8, 0.18); p.connect(pg).connect(out); p.start(t); p.stop(t + 0.26);
+    for (let k = 0; k < 16; k++) { const tt = t + rand(0.14, 0.95), q = noiseN(rand(0.9, 1.3)), qb = filt('bandpass', rand(1400, 4200), 5), qg = gainN(0); envAD(qg.gain, tt, 0.002, rand(0.15, 0.4), 0.05); q.connect(qb).connect(qg).connect(out); q.start(tt, rand(0, 2)); q.stop(tt + 0.09); }
+    return;
+  }
   const sh = ac.createWaveShaper(); sh.curve = A.shaperHard; sh.connect(out);
   const c = noiseN(1.1), chp = filt('highpass', 900, 0.6), cg = gainN(0); envAD(cg.gain, t, 0.0007, 1.4, 0.09); c.connect(chp).connect(cg).connect(sh); c.start(t, rand(0, 2)); c.stop(t + 0.14);
   const o = oscN('sine', 70), og = gainN(0); o.frequency.setValueAtTime(82, t); o.frequency.exponentialRampToValueAtTime(20, t + 1.1);
@@ -2869,6 +2901,7 @@ function drawCrowdFace(g, ox, oy, st) {
     g.strokeStyle = ink; g.lineWidth = 8;
     for (const sx of [-1, 1]) {
       const x = cx + sx * ex;
+      if (MILD) { g.beginPath(); g.moveTo(x + sx * 15, ey - 12); g.lineTo(x - sx * 13, ey); g.lineTo(x + sx * 15, ey + 12); g.stroke(); continue; }
       g.beginPath(); g.moveTo(x - 13, ey - 13); g.lineTo(x + 13, ey + 13); g.moveTo(x + 13, ey - 13); g.lineTo(x - 13, ey + 13); g.stroke();
     }
   } else if (st === 2) {
@@ -2886,7 +2919,7 @@ function drawCrowdFace(g, ox, oy, st) {
       g.beginPath(); g.moveTo(x - 18, ey + 12); g.quadraticCurveTo(x, ey + 28, x + 18, ey + 12); g.quadraticCurveTo(x, ey + 22, x - 18, ey + 12); g.fill();
     }
   }
-  drawTears(g, cx, ey, ex, st === 0 || st === 1 ? 1 : 0.55);
+  drawTears(g, cx, ey, ex, st === 0 || st === 1 || MILD && st === 3 ? 1 : 0.55);
   g.strokeStyle = ink; g.lineWidth = 4.5;
   if (st === 0) {
     g.fillStyle = '#5a1f2c';
@@ -2994,7 +3027,7 @@ for (let k = 0; k < 8; k++) DEC_OFF.push([(k % 4) / 4, k < 4 ? 0.5 : 0]);
 function makeDecalAtlas() {
   const c = cnv(1024, 512), g = c.getContext('2d');
   const blob = (x, y, r, col) => { g.fillStyle = col; g.beginPath(); g.arc(x, y, r, 0, TAU); g.fill(); };
-  const dark = '#8e0014', mid = '#bb0019', hi = '#e0152f';
+  const dark = alt('#8e0014', '#58aee0'), mid = alt('#bb0019', '#86cbf4'), hi = alt('#e0152f', '#d6f0ff');
   const cell = (k, fn) => { g.save(); g.translate((k % 4) * 256 + 128, (k < 4 ? 0 : 256) + 128); fn(); g.restore(); };
   for (const k of [0, 1]) cell(k, () => {
     g.fillStyle = mid; g.beginPath();
@@ -3014,7 +3047,7 @@ function makeDecalAtlas() {
     for (let i = 0; i <= 28; i++) { const a = i / 28 * TAU, r = 92 + Math.sin(a * 3 + 1) * 10 + Math.sin(a * 7) * 6; const px = Math.cos(a) * r, py = Math.sin(a) * r; if (i) g.lineTo(px, py); else g.moveTo(px, py); }
     g.fill();
     g.fillStyle = mid; g.beginPath(); g.ellipse(-6, -6, 76, 70, 0, 0, TAU); g.fill();
-    g.fillStyle = 'rgba(255, 120, 130, 0.45)'; g.beginPath(); g.ellipse(-30, -34, 26, 11, -0.6, 0, TAU); g.fill();
+    g.fillStyle = alt('rgba(255, 120, 130, 0.45)', 'rgba(255, 255, 255, 0.6)'); g.beginPath(); g.ellipse(-30, -34, 26, 11, -0.6, 0, TAU); g.fill();
   });
   cell(4, () => {
     const gr = g.createRadialGradient(0, 0, 4, 0, 0, 60); gr.addColorStop(0, 'rgba(60, 40, 20, 0.6)'); gr.addColorStop(1, 'rgba(60, 40, 20, 0)');
@@ -3029,8 +3062,8 @@ function makeDecalAtlas() {
   });
   // 6: 폭발에 그을린 자국
   cell(6, () => {
-    for (let i = 0; i < 3; i++) { const gr = g.createRadialGradient(rand(-10, 10), rand(-10, 10), 4, 0, 0, 118 - i * 26); gr.addColorStop(0, 'rgba(14, 10, 8, 0.95)'); gr.addColorStop(0.55, 'rgba(30, 20, 14, 0.7)'); gr.addColorStop(1, 'rgba(40, 28, 18, 0)'); g.fillStyle = gr; g.beginPath(); g.arc(0, 0, 120, 0, TAU); g.fill(); }
-    for (let i = 0; i < 26; i++) { const a = rand(0, TAU), d1 = rand(40, 70), d2 = rand(90, 124); g.strokeStyle = `rgba(20, 14, 10, ${rand(0.3, 0.7)})`; g.lineWidth = rand(2, 6); g.beginPath(); g.moveTo(Math.cos(a) * d1, Math.sin(a) * d1); g.lineTo(Math.cos(a) * d2, Math.sin(a) * d2); g.stroke(); }
+    for (let i = 0; i < 3; i++) { const gr = g.createRadialGradient(rand(-10, 10), rand(-10, 10), 4, 0, 0, 118 - i * 26); gr.addColorStop(0, alt('rgba(14, 10, 8, 0.95)', 'rgba(150, 212, 246, 0.85)')); gr.addColorStop(0.55, alt('rgba(30, 20, 14, 0.7)', 'rgba(120, 196, 240, 0.5)')); gr.addColorStop(1, alt('rgba(40, 28, 18, 0)', 'rgba(120, 196, 240, 0)')); g.fillStyle = gr; g.beginPath(); g.arc(0, 0, 120, 0, TAU); g.fill(); }
+    for (let i = 0; i < 26; i++) { const a = rand(0, TAU), d1 = rand(40, 70), d2 = rand(90, 124); g.strokeStyle = `rgba(${alt('20, 14, 10', '130, 202, 244')}, ${rand(0.3, 0.7)})`; g.lineWidth = rand(2, 6); g.beginPath(); g.moveTo(Math.cos(a) * d1, Math.sin(a) * d1); g.lineTo(Math.cos(a) * d2, Math.sin(a) * d2); g.stroke(); }
     for (let i = 0; i < 12; i++) blob(rand(-60, 60), rand(-60, 60), rand(4, 12), mid);
   });
   return texOf(c);
@@ -3038,10 +3071,10 @@ function makeDecalAtlas() {
 function makeFlashTex() {
   const c = cnv(128, 128), g = c.getContext('2d');
   g.translate(64, 64);
-  g.fillStyle = '#ff9a1a'; g.beginPath();
+  g.fillStyle = alt('#ff9a1a', '#5cbcf5'); g.beginPath();
   for (let i = 0; i <= 16; i++) { const a = i / 16 * TAU, r = i % 2 ? 22 : 62; const px = Math.cos(a) * r, py = Math.sin(a) * r; if (i) g.lineTo(px, py); else g.moveTo(px, py); }
   g.fill();
-  g.fillStyle = '#ffe14d'; g.beginPath();
+  g.fillStyle = alt('#ffe14d', '#cfefff'); g.beginPath();
   for (let i = 0; i <= 16; i++) { const a = i / 16 * TAU + 0.2, r = i % 2 ? 14 : 40; const px = Math.cos(a) * r, py = Math.sin(a) * r; if (i) g.lineTo(px, py); else g.moveTo(px, py); }
   g.fill();
   g.fillStyle = '#ffffff'; g.beginPath(); g.arc(0, 0, 13, 0, TAU); g.fill();
@@ -3056,7 +3089,8 @@ function makeFireTex() {
   for (let i = 0; i < 26; i++) {
     const a = R() * TAU, d = R() * 52, r = 30 + R() * 50;
     const gr = g.createRadialGradient(Math.cos(a) * d, Math.sin(a) * d, 2, Math.cos(a) * d, Math.sin(a) * d, r);
-    gr.addColorStop(0, 'rgba(255, 250, 210, 0.9)'); gr.addColorStop(0.35, 'rgba(255, 196, 60, 0.75)'); gr.addColorStop(0.7, 'rgba(240, 90, 20, 0.45)'); gr.addColorStop(1, 'rgba(200, 40, 10, 0)');
+    if (MILD) { gr.addColorStop(0, 'rgba(250, 254, 255, 0.95)'); gr.addColorStop(0.35, 'rgba(170, 224, 255, 0.8)'); gr.addColorStop(0.7, 'rgba(82, 178, 240, 0.45)'); gr.addColorStop(1, 'rgba(60, 150, 225, 0)'); }
+    else { gr.addColorStop(0, 'rgba(255, 250, 210, 0.9)'); gr.addColorStop(0.35, 'rgba(255, 196, 60, 0.75)'); gr.addColorStop(0.7, 'rgba(240, 90, 20, 0.45)'); gr.addColorStop(1, 'rgba(200, 40, 10, 0)'); }
     g.fillStyle = gr; g.beginPath(); g.arc(Math.cos(a) * d, Math.sin(a) * d, r, 0, TAU); g.fill();
   }
   return texOf(c);
@@ -3245,7 +3279,7 @@ const TORCH = { on: 0, want: 0, I: 1.55, cosOut: Math.cos(0.38), click: 0 };
 // ── 셰이더 ──
 const LU = {
   uLF: { value: LF.tex }, uTintMap: { value: TINT.tex }, uLFRect: { value: new THREE.Vector4(LF.x0, LF.z0, 1 / LF.w, 1 / LF.d) },
-  uAmb: { value: 0.03 }, uFlash: { value: new THREE.Vector4(0, -50, 0, 0) }, uFlashCol: { value: new THREE.Color(1.0, 0.82, 0.55) },
+  uAmb: { value: 0.03 }, uFlash: { value: new THREE.Vector4(0, -50, 0, 0) }, uFlashCol: { value: MILD ? new THREE.Color(0.6, 0.86, 1.0) : new THREE.Color(1.0, 0.82, 0.55) },
   uTorchP: { value: new THREE.Vector4(0, -50, 0, 0) }, uTorchD: { value: new THREE.Vector4(0, 0, -1, TORCH.cosOut) },
   uFogColor: { value: new THREE.Color(0xb39674) }, uFogNear: { value: 4.0 }, uFogFar: { value: 25 }, uFogMax: { value: 0.72 },
   uDirt: { value: TEX.dirt },
@@ -5129,7 +5163,7 @@ const VM_OUT = (() => {
   return m;
 })();
 const vmToon = (c, extra = {}) => new THREE.MeshToonMaterial({ color: c, gradientMap: GRAD, ...extra });
-const VMM = { skin: vmToon('#ffcfb0'), sleeve: vmToon('#4fb0ee'), cuff: vmToon('#ffffff'), gun: vmToon('#26252c'), gunHi: vmToon('#848793'), blade: vmToon('#e6eaef'), handle: vmToon('#1b1a1f'), brass: vmToon('#d8a840'), mag: vmToon('#3a3940') };
+const VMM = { skin: vmToon('#ffcfb0'), sleeve: vmToon('#4fb0ee'), cuff: vmToon('#ffffff'), gun: vmToon(alt('#26252c', '#74cc2c')), gunHi: vmToon(alt('#848793', '#ff8b2e')), blade: vmToon(alt('#e6eaef', '#ffdc45')), handle: vmToon(alt('#1b1a1f', '#ff74b1')), brass: vmToon(alt('#d8a840', '#8fd6fb')), mag: vmToon(alt('#3a3940', '#8fd6fb')) };
 const vmHemi = new THREE.HemisphereLight(0xffffff, 0x8f7a46, 1.4);
 const vmKey = new THREE.DirectionalLight(0xffffff, 1.5); vmKey.position.set(-0.6, 1.2, 0.6);
 vmScene.add(vmHemi, vmKey, vmCamera);
@@ -5188,6 +5222,7 @@ function makeArm(side) {
   const gun = new THREE.Group(); inner.add(gun);
   const slide = vmPart(GUN_G.top, VMM.gunHi, gun);
   vmPart(GUN_G.low, VMM.gun, gun);
+  if (MILD) { const tank = vmPart(G3.ell(0.03, 0.034, 0.046, 14, 10), vmToon('#8fdcff'), gun); tank.position.set(0, 0.082, -0.028); }
   const hand = vmPart(HAND_G, VMM.skin, gun);
   forearm(inner, 0.004, -0.112, 0.05, new THREE.Vector3(0.3, -0.62, 0.72));
   const flash = new THREE.Sprite(new THREE.SpriteMaterial({ map: TEX.flash, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
@@ -5222,7 +5257,7 @@ function makeRocketModel(world) {
   back.position.set(0, 0, 0.62); back.scale.set(0.6, 0.6, 1); back.visible = false; gun.add(back);
   // 재장전할 때 왼손으로 꽂아 넣는 새 탄두
   const spare = new THREE.Group(); g.add(spare);
-  const sp = new THREE.Mesh(WARHEAD_G, vmToon('#77843f')); spare.add(sp); sp.add(new THREE.Mesh(WARHEAD_G, VM_OUT));
+  const sp = new THREE.Mesh(WARHEAD_G, vmToon(alt('#77843f', '#ff7db8'))); spare.add(sp); sp.add(new THREE.Mesh(WARHEAD_G, VM_OUT));
   spare.visible = false;
   g.visible = false;
   VM.root.add(g);
@@ -5445,7 +5480,7 @@ function shootPistol(h) {
 }
 // ── 로켓 ──
 const ROCKETS = [];
-const rocketMat = toonLit(0x56653a);
+const rocketMat = toonLit(alt(0x56653a, 0xff7db8));
 function shootRocket() {
   applyCamera(0); // 직전 렌더 뒤에 들어온 조준 입력도 이번 발에 반영한다.
   const s = VM.rocket;
@@ -5525,7 +5560,7 @@ function explode(x, y, z, surf) {
   fireball(x, y, z);
   if (surf) addDecal(x, y, z, surf.x, surf.y, surf.z, rand(2.0, 2.6), 6);
   else if (y < 1.2) addDecal(x, 0, z, 0, 1, 0, rand(2.0, 2.6), 6);
-  for (let k = 0; k < 26; k++) { const a = rand(0, TAU), up = rand(1.5, 6); ptSpawn(1, x, y, z, Math.cos(a) * rand(2, 7), up, Math.sin(a) * rand(2, 7), rand(0.012, 0.03), k % 3 ? 0x3a2c22 : 0xffb43a, rand(0.6, 1.4)); }
+  for (let k = 0; k < 26; k++) { const a = rand(0, TAU), up = rand(1.5, 6); ptSpawn(1, x, y, z, Math.cos(a) * rand(2, 7), up, Math.sin(a) * rand(2, 7), rand(0.012, 0.03), k % 3 ? alt(0x3a2c22, 0x62bff5) : alt(0xffb43a, 0xc4ebff), rand(0.6, 1.4)); }
   for (let k = 0; k < 14; k++) smokePuff(x + rand(-0.6, 0.6), y + rand(-0.2, 0.6), z + rand(-0.6, 0.6), rand(0.6, 1.1), k % 2 ? 0x5a5550 : 0x77716a, rand(2.2, 3.6), rand(-0.6, 0.6), rand(0.4, 1.2), rand(-0.6, 0.6));
   // 바닥을 쓸고 퍼지는 먼지 고리
   for (let k = 0; k < 12; k++) { const a = k / 12 * TAU + rand(-0.15, 0.15), v = rand(5, 7.5); smokePuff(x + Math.cos(a) * 0.5, 0.22, z + Math.sin(a) * 0.5, rand(0.45, 0.7), 0x8b8278, rand(1.1, 1.6), Math.cos(a) * v, rand(0.1, 0.35), Math.sin(a) * v); }
@@ -5562,6 +5597,7 @@ function fireball(x, y, z) {
   }
 }
 function smokePuff(x, y, z, size, color, dur, vx = 0, vy = 0.3, vz = 0) {
+  if (MILD) color = 0xdcf2ff;   // 연기 대신 물보라
   const f = FX.smoke[fxSmokeNext]; fxSmokeNext = (fxSmokeNext + 1) % FX.smoke.length;
   Object.assign(f, { on: true, t: 0, dur, vx, vy, vz, s0: size });
   f.s.position.set(x, y, z); f.s.material.color.set(color); f.s.material.rotation = rand(0, TAU); f.s.visible = true;
@@ -5711,7 +5747,7 @@ function ptSpawn(kind, x, y, z, vx, vy, vz, r, color, life = 3) {
 function bloodBurst(x, y, z, dx, dz, n, power = 1) {
   for (let k = 0; k < n; k++) {
     const sp = rand(1.0, 4.2) * power;
-    ptSpawn(0, x + rand(-0.04, 0.04), y + rand(-0.06, 0.06), z + rand(-0.04, 0.04), dx * sp + rand(-1.2, 1.2), rand(0.4, 3.2) * power, dz * sp + rand(-1.2, 1.2), rand(0.016, 0.045), 0xc8001d);
+    ptSpawn(0, x + rand(-0.04, 0.04), y + rand(-0.06, 0.06), z + rand(-0.04, 0.04), dx * sp + rand(-1.2, 1.2), rand(0.4, 3.2) * power, dz * sp + rand(-1.2, 1.2), rand(0.016, 0.045), alt(0xc8001d, 0x62bff5));
   }
 }
 function dust(x, y, z, nx, ny, nz, color) {
@@ -5722,7 +5758,7 @@ function ejectShell(side) {
   _rt.set(1, 0, 0).applyQuaternion(camera.quaternion);
   camera.getWorldDirection(_fw);
   const x = camera.position.x + _rt.x * 0.32 * side + _fw.x * 0.5, y = camera.position.y - 0.2, z = camera.position.z + _rt.z * 0.32 * side + _fw.z * 0.5;
-  ptSpawn(3, x, y, z, _rt.x * side * rand(1.2, 2) + rand(-0.3, 0.3), rand(1.2, 2.2), _rt.z * side * rand(1.2, 2) + rand(-0.3, 0.3), 0.012, 0xd8a840, 2.2);
+  ptSpawn(3, x, y, z, _rt.x * side * rand(1.2, 2) + rand(-0.3, 0.3), rand(1.2, 2.2), _rt.z * side * rand(1.2, 2) + rand(-0.3, 0.3), 0.012, alt(0xd8a840, 0x9adcfd), 2.2);
 }
 function ptTick(dt) {
   tinkBudget = Math.max(0, tinkBudget - dt * 6);

@@ -520,14 +520,15 @@ plane(table,-.61,.954,.196,.52,.39,poster,-PI/2).rotateZ(.24);
 cyl(table,.696,1.047,-.188,.091,.197,porcelain);cyl(table,.696,1.146,-.188,.081,.002,0x41261d);
 for(let i=0;i<4;i++)rod(table,.55+.061*i,.971,.27,.57+.07*i,.971,.39,.019,0xb18b38);
 const rifle=group(deck,0,1.194,.68);rifle.rotation.y=.04;
-const gunmetal=0x2c3945,gunedge=0x4b5b63,walnut=0x8e452b,rim=0x121721,brass=0xeeb455;
+const MILD=!!window.HG_MILD,alt=(a,b)=>MILD?b:a; // 순화버전이면 물총 색
+const gunmetal=alt(0x2c3945,0x2f9be6),gunedge=alt(0x4b5b63,0x8fdcff),walnut=alt(0x8e452b,0x74cc2c),rim=alt(0x121721,0xff8b2e),brass=0xeeb455;
 function barrel(x,y,z,len,r,col,line=true){return rod(rifle,x,y,z-len*.5,x,y,z+len*.5,r,col,line,18)}
 box(rifle,0,-.052,.08,.135,.131,.94,walnut,true);box(rifle,0,.021,.07,.145,.102,.77,gunmetal,true);
 box(rifle,0,-.141,.32,.114,.257,.123,walnut,true).rotation.x=-.35;
 box(rifle,0,-.166,-.058,.102,.22,.154,gunmetal,true).rotation.x=.12;
 box(rifle,0,-.058,.663,.118,.121,.45,walnut,true).rotation.x=.16;
 box(rifle,0,-.104,.984,.145,.246,.48,walnut,true);box(rifle,0,-.099,1.224,.153,.257,.059,rim,true);
-box(rifle,0,.008,.95,.119,.075,.375,0xb85f32,true);
+box(rifle,0,.008,.95,.119,.075,.375,alt(0xb85f32,0xffdc45),true);
 barrel(0,.031,-.83,1.22,.041,gunmetal);barrel(0,.031,-1.386,.245,.061,rim);
 for(let j=0;j<8;j++)barrel(0,.031,-.51-j*.045,.02,.047,gunedge,false);
 barrel(0,.211,.024,.726,.068,gunmetal);
@@ -733,6 +734,7 @@ function synth(c,dest,t,n){
  case 'step':noise(580,88,.19,.31);bell(122,45,.12,.117);noise(900,650,.1,.09,.053);break;
  case 'shot':case 'rifle':{
    const big=n==='rifle';
+   if(MILD){noise(5600,1500,big?.3:.14,.62);bell(1500,420,.1,.13);if(big)noise(3000,900,.4,.2,.12);break}
    noise(5100,225,big?.76:.38,.98);noise(1200,86,big?1:.38,.74);bell(202,42,big?.47:.22,.54);
    noise(1600,140,big?1.2:.47,.24,big?.21:.09);noise(890,117,.61,.092,big?.39:.18);
    noise(5400,1800,.084,.23,.079);

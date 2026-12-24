@@ -6,8 +6,11 @@
 import { bindRoomTouch, makeTapAim, makeFollow, tapButton } from './room-touch.js?v=tap4';
 import { makeSfxBank, makeSweeper, recordLoop, glide, softCeiling, makeLagWatch } from './sfx-bank.js';
 import { glGuard } from './gl-guard.js';
-import { makePlaza } from './esteem-plaza.js?v=st1';
+import { makePlaza } from './esteem-plaza.js?v=kr1';
 import * as THREE from './three.module.min.js';
+// 순화버전(window.HG_MILD): 총은 물총. 피 대신 물이 튀고, 맞은 사람은 드러누워 운다. 원본은 그대로다.
+const MILD = !!window.HG_MILD, alt = (a, b) => MILD ? b : a;
+if (MILD) document.head.insertAdjacentHTML('beforeend', '<style>:root{--knife:#2f9be6}svg.gun>path:first-child,svg.sg>path:first-child{fill:#ff8b2e}svg.knife>path:first-child{fill:#ffdc45}svg.knife>path:last-child{stroke:#ff74b1}:is(.site .tag,#perks,#perkNotice) svg [fill="#b8642c"]{fill:#7bd02f}:is(.site .tag,#perks,#perkNotice) svg [fill="#c9742f"]{fill:#7bd02f}:is(.site .tag,#perks,#perkNotice) svg [fill="#8a4f2a"]{fill:#7bd02f}:is(.site .tag,#perks,#perkNotice) svg [fill="#aab0bd"]{fill:#ff9d4a}:is(.site .tag,#perks,#perkNotice) svg [fill="#737885"]{fill:#ff8b2e}:is(.site .tag,#perks,#perkNotice) svg [fill="#494955"]{fill:#4fb4f0}:is(.site .tag,#perks,#perkNotice) svg [fill="#454f2c"]{fill:#1f7fc4}:is(.site .tag,#perks,#perkNotice) svg [fill="#6f8040"]{fill:#2f9be6}:is(.site .tag,#perks,#perkNotice) svg [fill="#93a64c"]{fill:#ff7db8}:is(.site .tag,#perks,#perkNotice) svg [stroke="#a9bb6c"]{stroke:#a9dcfb}:is(svg.rk,svg.sg,#swapIcon) [fill="#56653a"]{fill:#2f9be6}:is(svg.rk,svg.sg,#swapIcon) [fill="#77843f"]{fill:#ff7db8}:is(svg.rk,svg.sg,#swapIcon) [fill="#3c4728"]{fill:#1f7fc4}:is(svg.rk,svg.sg,#swapIcon) [fill="#8a4f2a"]{fill:#7bd02f}#swapIcon>path:first-child[fill="#1f1a24"]{fill:#ff8b2e}</style>');
 window.__fhReady = true;
 roomOpened();
 
@@ -259,6 +262,13 @@ function sfxPistol(pan = 0) {
   if (bank('pistol', 1, pan * 0.5, 0.85)) return;
   const t = ac.currentTime + 0.002, r = rand(0.93, 1.07);
   const out = outChain(0.95, pan * 0.5, 0.85);
+  if (MILD) {   // 물총: 찍!
+    const j = noiseN(1), jb = filt('bandpass', 4200, 1), jg = gainN(0), jp = oscN('sine', 1200), jo = gainN(0);
+    jb.frequency.setValueAtTime(5600, t); jb.frequency.exponentialRampToValueAtTime(1500, t + 0.13); envAD(jg.gain, t, 0.004, 0.75, 0.13);
+    j.connect(jb).connect(jg).connect(out); j.start(t, rand(0, 2)); j.stop(t + 0.13 + 0.06);
+    jp.frequency.setValueAtTime(rand(1300, 1600), t); jp.frequency.exponentialRampToValueAtTime(420, t + 0.09); envAD(jo.gain, t, 0.003, 0.2, 0.09);
+    jp.connect(jo).connect(out); jp.start(t); jp.stop(t + 0.15); return;
+  }
   const sh = ac.createWaveShaper(); sh.curve = A.shaper; sh.connect(out);
   const n1 = noiseN(rand(0.9, 1.15)); const hp = filt('highpass', 2300, 0.7); const g1 = gainN(0);
   envAD(g1.gain, t, 0.0007, 1.0, 0.05); n1.connect(hp).connect(g1).connect(sh); n1.start(t, rand(0, 2)); n1.stop(t + 0.08);
@@ -676,7 +686,15 @@ function stopAllVoices() { for (const h of activeVoices) h.stop(0.05); activeVoi
 function sfxRifle() {
   if (!sfxGate(3, 1.2)) return;
   if (bank('rifle', 1, 0, 0.35)) return;
-  const t = ac.currentTime + 0.002, out = outChain(1.2, 0, 0.35), sh = ac.createWaveShaper(); sh.curve = A.shaperHard; sh.connect(out);
+  const t = ac.currentTime + 0.002, out = outChain(1.2, 0, 0.35);
+  if (MILD) {   // 물총: 찍!
+    const j = noiseN(1), jb = filt('bandpass', 4200, 1), jg = gainN(0), jp = oscN('sine', 1200), jo = gainN(0);
+    jb.frequency.setValueAtTime(5600, t); jb.frequency.exponentialRampToValueAtTime(1500, t + 0.42); envAD(jg.gain, t, 0.004, 1.1, 0.42);
+    j.connect(jb).connect(jg).connect(out); j.start(t, rand(0, 2)); j.stop(t + 0.42 + 0.06);
+    jp.frequency.setValueAtTime(rand(1300, 1600), t); jp.frequency.exponentialRampToValueAtTime(420, t + 0.09); envAD(jo.gain, t, 0.003, 0.2, 0.09);
+    jp.connect(jo).connect(out); jp.start(t); jp.stop(t + 0.15); return;
+  }
+  const sh = ac.createWaveShaper(); sh.curve = A.shaperHard; sh.connect(out);
   const crack = noiseN(rand(1.1, 1.3)), hp = filt('highpass', 2600, 0.7), g1 = gainN(0); envAD(g1.gain, t, 0.0005, 1.3, 0.045); crack.connect(hp).connect(g1).connect(sh); crack.start(t, rand(0, 2)); crack.stop(t + 0.08);
   const body = noiseN(0.85), lp = filt('lowpass', 7000, 0.9); lp.frequency.setValueAtTime(8200, t); lp.frequency.exponentialRampToValueAtTime(130, t + 0.62); const g2 = gainN(0); envAD(g2.gain, t, 0.0015, 1.35, 0.66); body.connect(lp).connect(g2).connect(sh); body.start(t, rand(0, 2)); body.stop(t + 0.75);
   const o = oscN('sine', 150); o.frequency.setValueAtTime(165, t); o.frequency.exponentialRampToValueAtTime(27, t + 0.42); const g3 = gainN(0); envAD(g3.gain, t, 0.002, 1.9, 0.46); o.connect(g3).connect(sh); o.start(t); o.stop(t + 0.55);
@@ -846,6 +864,7 @@ function drawCrowdDeadEyes(g, cx, ey, ex) {
   const ink = '#2a1d26';
   for (const sx of [-1, 1]) {
     const x = cx + sx * ex, inner = x - sx * 20, outer = x + sx * 20;
+    if (MILD) { g.lineCap = 'round'; g.lineJoin = 'round'; g.strokeStyle = ink; g.lineWidth = 7; g.beginPath(); g.moveTo(x + sx * 15, ey - 12); g.lineTo(x - sx * 13, ey); g.lineTo(x + sx * 15, ey + 12); g.stroke(); continue; }
     g.save();
     g.beginPath(); g.moveTo(inner, ey - 3);
     g.quadraticCurveTo(x, ey + 1, outer, ey + 8);
@@ -906,7 +925,7 @@ function drawCrowdFace(g, ox, oy, st) {
       g.beginPath(); g.moveTo(x - 18, ey + 12); g.quadraticCurveTo(x, ey + 28, x + 18, ey + 12); g.quadraticCurveTo(x, ey + 22, x - 18, ey + 12); g.fill();
     }
   }
-  drawTears(g, cx, ey, ex, st === 0 || st === 1 ? 1 : 0.55);
+  drawTears(g, cx, ey, ex, st === 0 || st === 1 || MILD && st === 3 ? 1 : 0.55);
   g.strokeStyle = ink; g.lineWidth = 4.5;
   if (st === 0) {
     g.fillStyle = '#5a1f2c';
@@ -959,7 +978,7 @@ for (let k = 0; k < 8; k++) DEC_OFF.push([(k % 4) / 4, k < 4 ? 0.5 : 0]);
 function makeDecalAtlas() {
   const c = cnv(1024, 512), g = c.getContext('2d');
   const blob = (x, y, r, col) => { g.fillStyle = col; g.beginPath(); g.arc(x, y, r, 0, TAU); g.fill(); };
-  const dark = '#8e0014', mid = '#bb0019', hi = '#e0152f';
+  const dark = alt('#8e0014', '#58aee0'), mid = alt('#bb0019', '#86cbf4'), hi = alt('#e0152f', '#d6f0ff');
   const cell = (k, fn) => { g.save(); g.translate((k % 4) * 256 + 128, (k < 4 ? 0 : 256) + 128); fn(); g.restore(); };
   for (const k of [0, 1]) cell(k, () => {
     g.fillStyle = mid; g.beginPath();
@@ -979,7 +998,7 @@ function makeDecalAtlas() {
     for (let i = 0; i <= 28; i++) { const a = i / 28 * TAU, r = 92 + Math.sin(a * 3 + 1) * 10 + Math.sin(a * 7) * 6; const px = Math.cos(a) * r, py = Math.sin(a) * r; if (i) g.lineTo(px, py); else g.moveTo(px, py); }
     g.fill();
     g.fillStyle = mid; g.beginPath(); g.ellipse(-6, -6, 76, 70, 0, 0, TAU); g.fill();
-    g.fillStyle = 'rgba(255, 120, 130, 0.45)'; g.beginPath(); g.ellipse(-30, -34, 26, 11, -0.6, 0, TAU); g.fill();
+    g.fillStyle = alt('rgba(255, 120, 130, 0.45)', 'rgba(255, 255, 255, 0.6)'); g.beginPath(); g.ellipse(-30, -34, 26, 11, -0.6, 0, TAU); g.fill();
   });
   cell(4, () => {
     const gr = g.createRadialGradient(0, 0, 4, 0, 0, 60); gr.addColorStop(0, 'rgba(60, 40, 20, 0.6)'); gr.addColorStop(1, 'rgba(60, 40, 20, 0)');
@@ -997,10 +1016,10 @@ function makeDecalAtlas() {
 function makeFlashTex() {
   const c = cnv(128, 128), g = c.getContext('2d');
   g.translate(64, 64);
-  g.fillStyle = '#ff9a1a'; g.beginPath();
+  g.fillStyle = alt('#ff9a1a', '#5cbcf5'); g.beginPath();
   for (let i = 0; i <= 16; i++) { const a = i / 16 * TAU, r = i % 2 ? 22 : 62; const px = Math.cos(a) * r, py = Math.sin(a) * r; if (i) g.lineTo(px, py); else g.moveTo(px, py); }
   g.fill();
-  g.fillStyle = '#ffe14d'; g.beginPath();
+  g.fillStyle = alt('#ffe14d', '#cfefff'); g.beginPath();
   for (let i = 0; i <= 16; i++) { const a = i / 16 * TAU + 0.2, r = i % 2 ? 14 : 40; const px = Math.cos(a) * r, py = Math.sin(a) * r; if (i) g.lineTo(px, py); else g.moveTo(px, py); }
   g.fill();
   g.fillStyle = '#ffffff'; g.beginPath(); g.arc(0, 0, 13, 0, TAU); g.fill();
@@ -2421,7 +2440,7 @@ const VM_OUT = (() => {
   return m;
 })();
 const vmToon = (c, extra = {}) => new THREE.MeshToonMaterial({ color: c, gradientMap: GRAD, ...extra });
-const VMM = { skin: vmToon('#ffcfb0'), sleeve: vmToon('#4fb0ee'), cuff: vmToon('#ffffff'), gun: vmToon('#26252c'), gunHi: vmToon('#848793'), blade: vmToon('#e6eaef'), handle: vmToon('#1b1a1f'), brass: vmToon('#d8a840'), mag: vmToon('#3a3940') };
+const VMM = { skin: vmToon('#ffcfb0'), sleeve: vmToon('#4fb0ee'), cuff: vmToon('#ffffff'), gun: vmToon(alt('#26252c', '#74cc2c')), gunHi: vmToon(alt('#848793', '#ff8b2e')), blade: vmToon(alt('#e6eaef', '#ffdc45')), handle: vmToon(alt('#1b1a1f', '#ff74b1')), brass: vmToon(alt('#d8a840', '#8fd6fb')), mag: vmToon(alt('#3a3940', '#8fd6fb')) };
 const vmHemi = new THREE.HemisphereLight(0xffffff, 0x8f7a46, 1.4);
 const vmKey = new THREE.DirectionalLight(0xffffff, 1.5); vmKey.position.set(-0.6, 1.2, 0.6);
 vmScene.add(vmHemi, vmKey, vmCamera);
@@ -2480,6 +2499,7 @@ function makeArm(side) {
   const gun = new THREE.Group(); inner.add(gun);
   const slide = vmPart(GUN_G.top, VMM.gunHi, gun);
   vmPart(GUN_G.low, VMM.gun, gun);
+  if (MILD) { const tank = vmPart(G3.ell(0.03, 0.034, 0.046, 14, 10), vmToon('#8fdcff'), gun); tank.position.set(0, 0.082, -0.028); }   // 물통
   const hand = vmPart(HAND_G, VMM.skin, gun);
   forearm(inner, 0.004, -0.112, 0.05, new THREE.Vector3(0.3, -0.62, 0.72));
   const flash = new THREE.Sprite(new THREE.SpriteMaterial({ map: TEX.flash, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
@@ -2511,7 +2531,7 @@ function vmLayout() {
 // 저격총: 옥상 탁자에 놓인 그 총 (손에 든 모양)
 function makeRifleModel() {
   const g = new THREE.Group(), mk = (c) => vmToon(c);
-  const metal = mk(0x2c3945), hi = mk(0x5a6b74), wood = mk(0x9a4a2a), rim = mk(0x12161f), brass = mk(0xeeb455), glass = mk(0x4fb2dd);
+  const metal = mk(alt(0x2c3945, 0x2f9be6)), hi = mk(alt(0x5a6b74, 0x8fdcff)), wood = mk(alt(0x9a4a2a, 0x74cc2c)), rim = mk(alt(0x12161f, 0xff8b2e)), brass = mk(0xeeb455), glass = mk(0x4fb2dd);
   const part = (geo, mat, x, y, z, outline = true) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); g.add(m); if (outline) m.add(new THREE.Mesh(geo, VM_OUT)); return m; };
   const tube = (r, l, n = 12, r2 = r) => { const c = new THREE.CylinderGeometry(r2, r, l, n); c.rotateX(Math.PI / 2); return c; };
   part(tube(0.017, 0.62), metal, 0, 0.02, -0.62); part(tube(0.028, 0.1), rim, 0, 0.02, -0.96);
@@ -2872,7 +2892,7 @@ const NDEC = makeDecals(NEAR, 420, 0.004), FDEC = makeDecals(PZA.scene, 300, 0.0
 const NPT = makeDrops(NEAR, 420, stepAt, (d, fy) => { if (Math.random() < 0.5) NDEC.add(d.x, fy, d.z, 0, 1, 0, d.r * rand(4, 8), Math.random() < 0.5 ? 0 : 1); });
 const FPT = makeDrops(PZA.scene, 460, () => 0, (d) => { if (Math.random() < 0.22) FDEC.add(d.x, 0, d.z, 0, 1, 0, d.r * rand(3.5, 6), Math.random() < 0.5 ? 0 : 1); });
 function bloodBurst(x, y, z, dx, dz, n, power = 1) {
-  for (let k = 0; k < n; k++) { const sp = rand(1.0, 4.2) * power; NPT.add(0, x + rand(-0.04, 0.04), y + rand(-0.06, 0.06), z + rand(-0.04, 0.04), dx * sp + rand(-1.2, 1.2), rand(0.4, 3.2) * power, dz * sp + rand(-1.2, 1.2), rand(0.016, 0.045), 0xc8001d); }
+  for (let k = 0; k < n; k++) { const sp = rand(1.0, 4.2) * power; NPT.add(0, x + rand(-0.04, 0.04), y + rand(-0.06, 0.06), z + rand(-0.04, 0.04), dx * sp + rand(-1.2, 1.2), rand(0.4, 3.2) * power, dz * sp + rand(-1.2, 1.2), rand(0.016, 0.045), alt(0xc8001d, 0x62bff5)); }
 }
 function dust(x, y, z, nx, ny, nz, color) {
   for (let k = 0; k < 6; k++) NPT.add(1, x, y, z, nx * rand(0.6, 2) + rand(-0.6, 0.6), ny * rand(0.6, 2) + rand(-0.3, 1.2), nz * rand(0.6, 2) + rand(-0.6, 0.6), rand(0.008, 0.02), color, 0.7);
@@ -2881,7 +2901,7 @@ function tear(x, y, z) { NPT.add(2, x, y, z, rand(-0.1, 0.1), rand(-0.2, 0.1), r
 function ejectShell(side) {
   _rt.set(1, 0, 0).applyQuaternion(camera.quaternion); camera.getWorldDirection(_fw);
   const x = camera.position.x + _rt.x * 0.32 * side + _fw.x * 0.5, y = camera.position.y - 0.2, z = camera.position.z + _rt.z * 0.32 * side + _fw.z * 0.5;
-  NPT.add(3, x, y, z, _rt.x * side * rand(1.2, 2) + rand(-0.3, 0.3), rand(1.2, 2.2), _rt.z * side * rand(1.2, 2) + rand(-0.3, 0.3), 0.012, 0xd8a840, 2.2);
+  NPT.add(3, x, y, z, _rt.x * side * rand(1.2, 2) + rand(-0.3, 0.3), rand(1.2, 2.2), _rt.z * side * rand(1.2, 2) + rand(-0.3, 0.3), 0.012, alt(0xd8a840, 0x9adcfd), 2.2);
 }
 // 총구 불빛이 주변을 잠깐 밝힘
 const FLASH = { I: 0 };
@@ -3709,7 +3729,7 @@ function farBlast(x, z, r, skip) {
   return n;
 }
 function farBlood(x, y, z, dx, dz, n, power) {
-  for (let k = 0; k < n; k++) { const sp = rand(1.2, 5) * power; FPT.add(0, x, y, z, dx * sp + rand(-1.6, 1.6), rand(0.8, 4.4), dz * sp + rand(-1.6, 1.6), rand(0.03, 0.085), k % 3 ? 0xd00520 : 0xa80018); }
+  for (let k = 0; k < n; k++) { const sp = rand(1.2, 5) * power; FPT.add(0, x, y, z, dx * sp + rand(-1.6, 1.6), rand(0.8, 4.4), dz * sp + rand(-1.6, 1.6), rand(0.03, 0.085), k % 3 ? alt(0xd00520, 0x62bff5) : alt(0xa80018, 0xa6dcfb)); }
   const a = Math.atan2(-dz, dx); FDEC.add(x + dx * rand(0.6, 1.6), 0, z + dz * rand(0.6, 1.6), 0, 1, 0, rand(0.9, 1.5), 2, { dir: a, wide: 1.5 });
 }
 // 몸이 떠올랐다가 떨어져 한 번 튕기고 뻗는다. 시체와 피는 그 자리에 남는다

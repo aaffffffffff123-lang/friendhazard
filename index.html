@@ -673,7 +673,7 @@ if (!window.CSS || !CSS.supports || !CSS.supports('touch-action', 'pan-x pan-y')
 
 <title>친구하자드</title>
 <script src="./stage-link.js?sites=1"></script>
-<script src="./lang.js?v=st1"></script>
+<script src="./lang.js?v=kr1"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <script>
@@ -1187,7 +1187,7 @@ body { font-family: var(--font-sans); word-break: keep-all; overflow-wrap: anywh
   addEventListener('pagehide', () => { if (FHStage.entry && !window.streetRunning) FHStage.send(FHStage.entry); });
 </script>
 <script type="module" onerror="libraryFailed()">
-import { rocketWarheadGeo, buildRocketModel } from './rocket-model.js';
+import { rocketWarheadGeo, buildRocketModel } from './rocket-model.js?v=2';
 import { makeSfxBank, makeSweeper, softCeiling, makeLagWatch } from './sfx-bank.js';
 import { glGuard } from './gl-guard.js';
 import * as THREE from './three.module.min.js';
@@ -1219,6 +1219,10 @@ const store = {
   set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* 저장이 막힌 환경 */ } },
 };
 const QS = new URLSearchParams(location.search);
+// 순화버전(window.HG_MILD): 총은 물총, 로켓은 물풍선. 피 대신 물이 튀고, 맞은 사람은 드러누워 운다. 원본은 그대로다.
+const MILD = !!window.HG_MILD, alt = (a, b) => MILD ? b : a;
+if (MILD) document.head.insertAdjacentHTML('beforeend', '<style>:root{--knife:#2f9be6}svg.gun>path:first-child,svg.sg>path:first-child{fill:#ff8b2e}svg.knife>path:first-child{fill:#ffdc45}svg.knife>path:last-child{stroke:#ff74b1}:is(.site .tag,#perks,#perkNotice) svg [fill="#b8642c"]{fill:#7bd02f}:is(.site .tag,#perks,#perkNotice) svg [fill="#c9742f"]{fill:#7bd02f}:is(.site .tag,#perks,#perkNotice) svg [fill="#8a4f2a"]{fill:#7bd02f}:is(.site .tag,#perks,#perkNotice) svg [fill="#aab0bd"]{fill:#ff9d4a}:is(.site .tag,#perks,#perkNotice) svg [fill="#737885"]{fill:#ff8b2e}:is(.site .tag,#perks,#perkNotice) svg [fill="#494955"]{fill:#4fb4f0}:is(.site .tag,#perks,#perkNotice) svg [fill="#454f2c"]{fill:#1f7fc4}:is(.site .tag,#perks,#perkNotice) svg [fill="#6f8040"]{fill:#2f9be6}:is(.site .tag,#perks,#perkNotice) svg [fill="#93a64c"]{fill:#ff7db8}:is(.site .tag,#perks,#perkNotice) svg [stroke="#a9bb6c"]{stroke:#a9dcfb}:is(svg.rk,svg.sg,#swapIcon) [fill="#56653a"]{fill:#2f9be6}:is(svg.rk,svg.sg,#swapIcon) [fill="#77843f"]{fill:#ff7db8}:is(svg.rk,svg.sg,#swapIcon) [fill="#3c4728"]{fill:#1f7fc4}:is(svg.rk,svg.sg,#swapIcon) [fill="#8a4f2a"]{fill:#7bd02f}#swapIcon>path:first-child[fill="#1f1a24"]{fill:#ff8b2e}</style>');
+
 let IS_TOUCH = (window.matchMedia && window.matchMedia('(pointer: coarse)').matches) || ('ontouchstart' in window) || (navigator.maxTouchPoints || 0) > 0;
 const RETURN = FHStage.entry;
 
@@ -1500,6 +1504,13 @@ function sfxGun(pan = 0) {
   if (playCombatSample('gun', 1, pan * 0.6, 0.55)) return;
   const t = ac.currentTime + 0.002, r = rand(0.92, 1.08);
   const out = outChain(0.95, pan * 0.6, 0.55);
+  if (MILD) {   // 물총: 찍!
+    const j = noiseN(1), jb = filt('bandpass', 4200, 1), jg = gainN(0), jp = oscN('sine', 1200), jo = gainN(0);
+    jb.frequency.setValueAtTime(5600, t); jb.frequency.exponentialRampToValueAtTime(1500, t + 0.13); envAD(jg.gain, t, 0.004, 0.8, 0.13);
+    j.connect(jb).connect(jg).connect(out); j.start(t, rand(0, 2)); j.stop(t + 0.13 + 0.06);
+    jp.frequency.setValueAtTime(rand(1300, 1600), t); jp.frequency.exponentialRampToValueAtTime(420, t + 0.09); envAD(jo.gain, t, 0.003, 0.2, 0.09);
+    jp.connect(jo).connect(out); jp.start(t); jp.stop(t + 0.15); lastGunT = t; return;
+  }
   const sh = ac.createWaveShaper(); sh.curve = A.shaper; sh.connect(out);
   // 1. 찢어지는 크랙
   const n1 = noiseN(rand(0.9, 1.15)); const hp = filt('highpass', 2400, 0.7); const g1 = gainN(0);
@@ -1853,6 +1864,13 @@ function sfxShotgunOut(pan = 0) {
   if (bank('shotgun', 1, pan * 0.5, 0.9)) return;
   const t = ac.currentTime + 0.002;
   const out = outChain(1.1, pan * 0.5, 0.9);
+  if (MILD) {   // 물총: 찍!
+    const j = noiseN(1), jb = filt('bandpass', 4200, 1), jg = gainN(0), jp = oscN('sine', 1200), jo = gainN(0);
+    jb.frequency.setValueAtTime(5600, t); jb.frequency.exponentialRampToValueAtTime(1500, t + 0.34); envAD(jg.gain, t, 0.004, 1.1, 0.34);
+    j.connect(jb).connect(jg).connect(out); j.start(t, rand(0, 2)); j.stop(t + 0.34 + 0.06);
+    jp.frequency.setValueAtTime(rand(1300, 1600), t); jp.frequency.exponentialRampToValueAtTime(420, t + 0.09); envAD(jo.gain, t, 0.003, 0.2, 0.09);
+    jp.connect(jo).connect(out); jp.start(t); jp.stop(t + 0.15); return;
+  }
   const sh = ac.createWaveShaper(); sh.curve = SG_CURVE || (SG_CURVE = makeCurve(4.5)); sh.connect(out);
   // 찢어지는 앞소리 + 길게 꺼지는 몸통 + 가슴을 치는 저음
   const n1 = noiseN(rand(0.85, 1.0)); const hp = filt('highpass', 1600, 0.6); const g1 = gainN(0);
@@ -1888,6 +1906,13 @@ function sfxSnipe(pan = 0, v = 1) {
   if (bank('snipe', v, pan * 0.7, 0.75)) return;
   const t = ac.currentTime + 0.002;
   const out = outChain(0.62 * v, pan * 0.7, 0.75);
+  if (MILD) {   // 물총: 찍!
+    const j = noiseN(1), jb = filt('bandpass', 4200, 1), jg = gainN(0), jp = oscN('sine', 1200), jo = gainN(0);
+    jb.frequency.setValueAtTime(5600, t); jb.frequency.exponentialRampToValueAtTime(1500, t + 0.24); envAD(jg.gain, t, 0.004, 1, 0.24);
+    j.connect(jb).connect(jg).connect(out); j.start(t, rand(0, 2)); j.stop(t + 0.24 + 0.06);
+    jp.frequency.setValueAtTime(rand(1300, 1600), t); jp.frequency.exponentialRampToValueAtTime(420, t + 0.09); envAD(jo.gain, t, 0.003, 0.2, 0.09);
+    jp.connect(jo).connect(out); jp.start(t); jp.stop(t + 0.15); return;
+  }
   const sh = ac.createWaveShaper(); sh.curve = SG_CURVE || (SG_CURVE = makeCurve(4.5)); sh.connect(out);
   const n1 = noiseN(rand(1.0, 1.15)), hp = filt('highpass', 2100, 0.7), g1 = gainN(0);
   envAD(g1.gain, t, 0.0006, 0.8, 0.05); n1.connect(hp).connect(g1).connect(sh); n1.start(t, rand(0, 2)); n1.stop(t + 0.08);
@@ -2481,6 +2506,7 @@ function drawCrowdFace(g, ox, oy, st) {
     g.strokeStyle = ink; g.lineWidth = 8;
     for (const sx of [-1, 1]) {
       const x = cx + sx * ex;
+      if (MILD) { g.beginPath(); g.moveTo(x + sx * 15, ey - 12); g.lineTo(x - sx * 13, ey); g.lineTo(x + sx * 15, ey + 12); g.stroke(); continue; }
       g.beginPath(); g.moveTo(x - 13, ey - 13); g.lineTo(x + 13, ey + 13); g.moveTo(x + 13, ey - 13); g.lineTo(x - 13, ey + 13); g.stroke();
     }
   } else if (st === 2) {
@@ -2500,7 +2526,7 @@ function drawCrowdFace(g, ox, oy, st) {
     }
   }
   // 눈물 줄기
-  drawTears(g, cx, ey, ex, st === 0 || st === 1 ? 1 : 0.55);
+  drawTears(g, cx, ey, ex, st === 0 || st === 1 || MILD && st === 3 ? 1 : 0.55);
   // 입
   g.strokeStyle = ink; g.lineWidth = 4.5;
   if (st === 0) {
@@ -2602,9 +2628,9 @@ function drawCrowdWailFace(g, ox, oy) {
   // 피눈물: 질끈 감은 눈에서 볼을 타고 굵게
   for (const sx of [-1, 1]) {
     const x = cx + sx * ex;
-    g.strokeStyle = '#c4001c'; g.lineWidth = 13;
+    g.strokeStyle = alt('#c4001c', '#55b8f3'); g.lineWidth = 13;
     g.beginPath(); g.moveTo(x + sx * 4, ey + 8); g.bezierCurveTo(x + sx * 14, ey + 50, x + sx * 2, ey + 92, x + sx * 14, 256); g.stroke();
-    g.strokeStyle = 'rgba(255, 120, 135, 0.85)'; g.lineWidth = 3.5;
+    g.strokeStyle = alt('rgba(255, 120, 135, 0.85)', 'rgba(228, 246, 255, 0.9)'); g.lineWidth = 3.5;
     g.beginPath(); g.moveTo(x + sx * 1, ey + 16); g.bezierCurveTo(x + sx * 10, ey + 52, x - sx * 1, ey + 90, x + sx * 10, 250); g.stroke();
   }
   // 질끈 감은 눈 + 눈가 주름
@@ -2775,7 +2801,7 @@ function drawMeFace() {
   if (meFaceTex) meFaceTex.needsUpdate = true;
 }
 function bloodSpot(g, x, y, r) {
-  g.fillStyle = Math.random() < 0.5 ? '#b40018' : '#d0102a';
+  g.fillStyle = Math.random() < 0.5 ? alt('#b40018', '#8fd2f7') : alt('#d0102a', '#b9e5fb');
   g.beginPath();
   const n = 9;
   for (let i = 0; i <= n; i++) {
@@ -2995,13 +3021,13 @@ function makeBloodAtlas() {
   const blob = (x, y, r, col) => { g.fillStyle = col; g.beginPath(); g.arc(x, y, r, 0, TAU); g.fill(); };
   const cell = (ox, oy, kind) => {
     g.save(); g.translate(ox + 128, oy + 128);
-    const dark = '#8e0014', mid = '#bb0019', hi = '#e0152f';
+    const dark = alt('#8e0014', '#58aee0'), mid = alt('#bb0019', '#86cbf4'), hi = alt('#e0152f', '#d6f0ff');
     if (kind === 3) {
       g.fillStyle = dark; g.beginPath();
       for (let i = 0; i <= 28; i++) { const a = i / 28 * TAU, r = 92 + Math.sin(a * 3 + 1) * 10 + Math.sin(a * 7) * 6; const px = Math.cos(a) * r, py = Math.sin(a) * r; if (i) g.lineTo(px, py); else g.moveTo(px, py); }
       g.fill();
       g.fillStyle = mid; g.beginPath(); g.ellipse(-6, -6, 76, 70, 0, 0, TAU); g.fill();
-      g.fillStyle = 'rgba(255, 120, 130, 0.45)'; g.beginPath(); g.ellipse(-30, -34, 26, 11, -0.6, 0, TAU); g.fill();
+      g.fillStyle = alt('rgba(255, 120, 130, 0.45)', 'rgba(255, 255, 255, 0.6)'); g.beginPath(); g.ellipse(-30, -34, 26, 11, -0.6, 0, TAU); g.fill();
     } else if (kind === 2) {
       g.rotate(0.15);
       g.fillStyle = mid;
@@ -3036,10 +3062,10 @@ function makeStarTex() {
 function makeFlashTex() {
   const c = cnv(128, 128), g = c.getContext('2d');
   g.translate(64, 64);
-  g.fillStyle = '#ff9a1a'; g.beginPath();
+  g.fillStyle = alt('#ff9a1a', '#5cbcf5'); g.beginPath();
   for (let i = 0; i <= 16; i++) { const a = i / 16 * TAU, r = i % 2 ? 22 : 62; const px = Math.cos(a) * r, py = Math.sin(a) * r; if (i) g.lineTo(px, py); else g.moveTo(px, py); }
   g.fill();
-  g.fillStyle = '#ffe14d'; g.beginPath();
+  g.fillStyle = alt('#ffe14d', '#cfefff'); g.beginPath();
   for (let i = 0; i <= 16; i++) { const a = i / 16 * TAU + 0.2, r = i % 2 ? 14 : 40; const px = Math.cos(a) * r, py = Math.sin(a) * r; if (i) g.lineTo(px, py); else g.moveTo(px, py); }
   g.fill();
   g.fillStyle = '#ffffff'; g.beginPath(); g.arc(0, 0, 13, 0, TAU); g.fill();
@@ -3473,10 +3499,10 @@ const meMat = {
   sole: toon('#9aa0ab'),
   belt: toon('#5d3b22'),
   white: toon('#ffffff'),
-  gun: toon('#26252c'),
-  gunHi: toon('#9a9aa6'),
-  blade: toon('#e6eaef'),
-  handle: toon('#1b1a1f'),
+  gun: toon(alt('#26252c', '#74cc2c')),
+  gunHi: toon(alt('#9a9aa6', '#ff8b2e')),
+  blade: toon(alt('#e6eaef', '#ffdc45')),
+  handle: toon(alt('#1b1a1f', '#ff74b1')),
 };
 function mePart(geo, mat, parent, outline = true) {
   const m = new THREE.Mesh(geo, mat); m.castShadow = true; parent.add(m);
@@ -3579,6 +3605,10 @@ for (const [h, w] of [MR.wrL, MR.wrR].entries()) {
   const gTop = new THREE.Mesh(GUN_G.top, meMat.gunHi); gTop.castShadow = true; gun.add(gTop); gTop.add(new THREE.Mesh(GUN_G.top, OUT_MAT));
   const gLow = new THREE.Mesh(GUN_G.low, meMat.gun); gLow.castShadow = true; gun.add(gLow); gLow.add(new THREE.Mesh(GUN_G.low, OUT_MAT));
   GUNS.push(gun);
+  if (MILD) {   // 물통
+    const tankG = G3.ell(0.032 * GUN_SCALE, 0.036 * GUN_SCALE, 0.046 * GUN_SCALE, 14, 10), tank = new THREE.Mesh(tankG, toon('#8fdcff'));
+    tank.position.set(0, 0.084 * GUN_SCALE, 0.03 * GUN_SCALE - GUN_BACK); tank.castShadow = true; tank.add(new THREE.Mesh(tankG, OUT_MAT)); gun.add(tank);
+  }
   // 카메라에 보이는 손잡이 옆면을 이어진 손바닥과 손가락으로 감싼다.
   const palm = G3.ell(0.050, 0.050, 0.047, 16, 12); palm.translate(0.026, -0.065, -0.070);
   const gripParts = [palm];
@@ -3604,7 +3634,7 @@ const SG_S = 1.25;
 const SG_MUZZLE = new THREE.Vector3(0, 0.045 * SG_S, 0.7 * SG_S);
 function makeOutShotgun() {
   const g = new THREE.Group();
-  const metal = toon('#34333b'), metalHi = toon('#8b8e9a'), wood = toon('#9c5a2e'), woodDk = toon('#6d3c1f');
+  const metal = toon(alt('#34333b', '#2f9be6')), metalHi = toon(alt('#8b8e9a', '#ff8b2e')), wood = toon(alt('#9c5a2e', '#74cc2c')), woodDk = toon(alt('#6d3c1f', '#57ad1c'));
   const part = (geo, mat, x, y, z, outline = true) => { geo.scale(SG_S, SG_S, SG_S); const m = new THREE.Mesh(geo, mat); m.position.set(x * SG_S, y * SG_S, z * SG_S); m.castShadow = true; g.add(m); if (outline) m.add(new THREE.Mesh(geo, OUT_MAT)); return m; };
   const barrel = new THREE.CylinderGeometry(0.022, 0.022, 0.5, 12); barrel.rotateX(Math.PI / 2); part(barrel, metalHi, 0, 0.045, 0.44);
   const tube = new THREE.CylinderGeometry(0.018, 0.018, 0.4, 10); tube.rotateX(Math.PI / 2); part(tube, metal, 0, 0.004, 0.39);
@@ -3634,9 +3664,9 @@ function equipStreetRockets(rounds) {
     r.model = buildRocketModel(THREE, toon, OUT_MAT, head);
     r.model.rotation.y = Math.PI; r.model.scale.setScalar(1.18);
     SG.model.parent.add(r.model);
-    r.projectile = new THREE.Mesh(head, toon('#77843f'));
+    r.projectile = new THREE.Mesh(head, toon(alt('#77843f', '#ff7db8')));
     r.projectile.visible = false; scene.add(r.projectile);
-    r.flash = new THREE.Sprite(new THREE.SpriteMaterial({ map: flashTex, color: '#ffb143', transparent: true, depthWrite: false }));
+    r.flash = new THREE.Sprite(new THREE.SpriteMaterial({ map: flashTex, color: alt('#ffb143', '#9adcfd'), transparent: true, depthWrite: false }));
     r.flash.visible = false; scene.add(r.flash);
   }
   r.dropT = 0;
@@ -3777,8 +3807,8 @@ const H_GEO = (() => {
   const bat = mergeGeos([paint(grip, '#2b2b33'), paint(knob, '#2b2b33'), paint(barrel, '#d8a057'), paint(tip, '#d8a057')]);
   bat.translate(0, -0.09, 0); bat.rotateX(Math.PI - 0.61); bat.translate(0, -0.035, 0.01);
   // 칼: 주인공 칼과 같은 모양, 왼손
-  const blade = paint(knifeGeo(), '#e6eaef'); blade.rotateX(Math.PI / 2); blade.translate(0, 0, 0.03); blade.rotateX(Math.PI / 2); blade.translate(0, -0.04, 0);
-  const handle = paint(new THREE.BoxGeometry(0.03, 0.1, 0.034), '#1b1a1f'); handle.translate(0, -0.05, 0); handle.rotateX(Math.PI / 2); handle.translate(0, 0, 0.03); handle.rotateX(Math.PI / 2); handle.translate(0, -0.04, 0);
+  const blade = paint(knifeGeo(), alt('#e6eaef', '#ffdc45')); blade.rotateX(Math.PI / 2); blade.translate(0, 0, 0.03); blade.rotateX(Math.PI / 2); blade.translate(0, -0.04, 0);
+  const handle = paint(new THREE.BoxGeometry(0.03, 0.1, 0.034), alt('#1b1a1f', '#ff74b1')); handle.translate(0, -0.05, 0); handle.rotateX(Math.PI / 2); handle.translate(0, 0, 0.03); handle.rotateX(Math.PI / 2); handle.translate(0, -0.04, 0);
   const knife = mergeGeos([blade, handle]);
   // 주워 든 빈 산탄총 (총열 끝을 쥐고 개머리판으로 팸), 주워 든 빈 로켓 발사관 (앞쪽을 쥐고 통째로 휘두름)
   const sgclub = heldWeaponGeo(makeOutShotgun().g, { zGrip: 0.76, flip: 1, s: 0.86, lift: 0.61 });
@@ -3878,7 +3908,7 @@ function clearDecals() { decalNext = 0; decalUsed = 0; decals.count = 0; growing
 
 // 피 방울
 const DROP_MAX = 700;
-const drops = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 6, 5), new THREE.MeshBasicMaterial({ color: 0xc8001d }), DROP_MAX);
+const drops = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 6, 5), new THREE.MeshBasicMaterial({ color: alt(0xc8001d, 0x62bff5) }), DROP_MAX);
 drops.frustumCulled = false; drops.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
 scene.add(drops);
 const dropS = [];
@@ -3948,7 +3978,7 @@ function clearTears() { for (let i = 0; i < TEAR_MAX; i++) { tearS[i].on = false
 // 탄피
 const SHELL_MAX = 420;
 const shellGeo = new THREE.CylinderGeometry(0.012, 0.012, 0.034, 7);
-const shells = new THREE.InstancedMesh(shellGeo, toon('#c99a2e'), SHELL_MAX);
+const shells = new THREE.InstancedMesh(shellGeo, toon(alt('#c99a2e', '#9adcfd')), SHELL_MAX);
 shells.frustumCulled = false; shells.castShadow = false; shells.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
 scene.add(shells);
 const shellS = [];
@@ -4001,7 +4031,7 @@ SG.model.add(SG.flash);
 // 총알 궤적
 const TRACER_MAX = 24;
 const tracerGeo = new THREE.BoxGeometry(1, 1, 1); tracerGeo.translate(0, 0, 0.5);
-const tracers = new THREE.InstancedMesh(tracerGeo, new THREE.MeshBasicMaterial({ color: 0xffae1f, fog: false }), TRACER_MAX);
+const tracers = new THREE.InstancedMesh(tracerGeo, new THREE.MeshBasicMaterial({ color: alt(0xffae1f, 0x5cbcf5), fog: false }), TRACER_MAX);
 tracers.frustumCulled = false; tracers.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
 scene.add(tracers);
 const tracerS = [];
@@ -8164,7 +8194,7 @@ function scrUpdate(dt) {
 const BT_MAX = 1600;
 const BTD = { mesh: null, s: [], next: 0 };
 function btBuild() {
-  const m = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 6, 5), new THREE.MeshBasicMaterial({ color: 0xc4001c }), BT_MAX);
+  const m = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 6, 5), new THREE.MeshBasicMaterial({ color: alt(0xc4001c, 0x62bff5) }), BT_MAX);
   m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); m.frustumCulled = false;
   for (let i = 0; i < BT_MAX; i++) { m.setMatrixAt(i, _zeroM); BTD.s.push({ on: false, x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, r: 0.02 }); }
   scene.add(m); BTD.mesh = m;
@@ -9649,11 +9679,11 @@ function siteAppear(s, dx, dz) {
   roomPreload(s);
 }
 // 들어갈 때 새로 받을 것이 없게 실내 페이지와 거기서 부르는 파일을 전부 미리 받아 둔다. 실내 페이지가 부르는 주소와 글자까지 같아야 한다.
-const ROOM_SHARED = ['./three.module.min.js', './sfx-bank.js', './stage-link.js?sites=1', './lang.js?v=st1', '/arcade/region.js'];
+const ROOM_SHARED = ['./three.module.min.js', './sfx-bank.js', './stage-link.js?sites=1', './lang.js?v=kr1', '/arcade/region.js'];
 const ROOM_FILES = {
   gosiwon: ['./room-touch.js?v=tap4', './room-guide.js?v=2', './gl-guard.js', './lang.css'],
-  jjimjil: ['./room-touch.js?v=tap4', './room-guide.js?v=2', './gl-guard.js', './lang.css', './rocket-model.js'],
-  esteem: ['./esteem.js?v=st3', './esteem-plaza.js?v=st1', './room-touch.js?v=tap4', './room-voice.json', './gl-guard.js', './lang.css'],
+  jjimjil: ['./room-touch.js?v=tap4', './room-guide.js?v=2', './gl-guard.js', './lang.css', './rocket-model.js?v=2'],
+  esteem: ['./esteem.js?v=kr1', './esteem-plaza.js?v=kr1', './room-touch.js?v=tap4', './room-voice.json', './gl-guard.js', './lang.css'],
 };
 const roomAsked = new Set();
 function roomPreload(s) {
