@@ -6,6 +6,15 @@
 (function(){var k=/[?&](me|region)=/.test(location.search);
 try{k=k||/^(Asia\/Seoul|ROK)$/.test(Intl.DateTimeFormat().resolvedOptions().timeZone)||/^KR/.test(localStorage.getItem('hg-country'))}catch(e){}
 document.write('<script src="/arcade/region.js"'+(k?'':' async')+'><\/script>')})();</script>
+<script>/* 시작에 필요한 파일을 하나라도 못 받으면 눌러도 반응 없는 화면에 멈춘다. 그 파일을 다시 받은 뒤 알아서 다시 연다 (세 번까지). */
+(function(){var k='reopen:'+location.pathname,on=false;
+window.reopenPage=function(src){if(on)return true;
+try{var a=(sessionStorage.getItem(k)||'0 0').split(' '),n=Date.now()-a[1]<120000?+a[0]:0;if(n>2)return false;sessionStorage.setItem(k,n+1+' '+Date.now())}catch(e){return false}
+var i=0;function go(){location.reload()}
+function get(){fetch(src,{cache:'reload'}).then(function(r){if(!r.ok)throw 0;return r.arrayBuffer()}).then(go,function(){++i<6?setTimeout(get,1000*i):go()})}
+setTimeout(function(){if(src&&window.fetch){get();setTimeout(go,40000)}else go()},800*(n+1));return on=true};
+addEventListener('error',function(e){var s=e.target;
+if(s&&s.tagName==='SCRIPT'&&document.readyState!=='complete'&&s.async===s.hasAttribute('async')&&(!s.src||s.src.indexOf(location.origin+'/')===0&&s.src.indexOf('/arcade/')<0)&&reopenPage(s.src))e.stopPropagation()},true)})();</script>
 <meta name="color-scheme" content="only light">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no, maximum-scale=1">
 <style>html{touch-action:manipulation;touch-action:pan-x pan-y}</style>
@@ -1012,6 +1021,8 @@ body { font-family: var(--font-sans); word-break: keep-all; overflow-wrap: anywh
     showBootIssue(FHLocale.t('게임을 불러오지 못했습니다. 인터넷 연결을 확인하고 새로고침해 주세요.'));
   }
   const libraryTimer = setTimeout(libraryFailed, 12000);
+  // 거리로 돌아오다가 파일을 못 받아 다시 열리면, 건네받은 판(잡은 수·산 무기)을 되돌려 놓아 이어지게 한다
+  addEventListener('pagehide', () => { if (FHStage.entry && !window.streetRunning) FHStage.send(FHStage.entry); });
 </script>
 <script type="module" onerror="libraryFailed()">
 import { rocketWarheadGeo, buildRocketModel } from './rocket-model.js';
@@ -1021,6 +1032,7 @@ import * as THREE from './three.module.min.js';
 
 // A slow download can finish after the loading notice has appeared.
 clearTimeout(libraryTimer);
+window.streetRunning = true;
 document.getElementById('title').classList.remove('boot-failed');
 document.getElementById('err').hidden = true;
 document.getElementById('retryGame').hidden = true;
