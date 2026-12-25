@@ -982,10 +982,10 @@ body:not(.touch) #touchUI { display: none; }
   var roomTimer = setTimeout(roomFailed, 15000);
 </script>
 <script type="module" onerror="roomFailed()">
-import { bindRoomTouch, makeTapAim, tapButton } from './room-touch.js?v=tap4';
+import { bindRoomTouch, makeTapAim, makeFollow, tapButton } from './room-touch.js?v=tap4';
 import { makeSfxBank, makeSweeper, recordLoop, glide, softCeiling, makeLagWatch } from './sfx-bank.js';
 import { glGuard } from './gl-guard.js';
-import { makeGuide } from './room-guide.js?v=1';
+import { makeGuide } from './room-guide.js?v=2';
 import { rocketWarheadGeo, buildRocketModel } from './rocket-model.js';
 import * as THREE from './three.module.min.js';
 if (FHStage.entry) {
@@ -7212,6 +7212,8 @@ const releaseTouch = bindRoomTouch({
   skipIntro: () => { if (G.state !== 'door') return false; skipDoor(); return true; },
   canPlay: () => G.state === 'play' && !PAUSED, fireNow: tryFire, tap: TAP,
 });
+// 앞으로 걷기만 해도 모퉁이에서 화면이 바닥 화살표를 따라 같이 돈다
+const followWay = makeFollow({ player: PL, input: INPUT, tap: TAP, ahead: (s, o) => GUIDE.ahead(s, o), ok: () => IS_TOUCH && QT.t <= 0 });
 // 뒤돌기 (바이오하자드 퀵턴): 0.24초 동안 180도
 // 화면 밖에서 다가오는 사람이 있으면 그중 가장 가까운 사람 쪽으로, 없으면 정반대로 돈다
 const QT = { t: 0, from: 0, turn: Math.PI, dur: 0.24 };
@@ -7266,6 +7268,7 @@ function tick(dt) {
   } else QT.t = 0;
   if (G.state === 'play') {
     TAP.tick(dt);
+    followWay(dt);
     // 휴대폰: 걸어가는 동안 시선이 바닥이나 천장에 남아 있으면 천천히 앞을 본다
     INPUT.lookIdle += dt;
     if (IS_TOUCH && INPUT.lookIdle > 0.9 && !TAP.on && Math.hypot(INPUT.stick.x, INPUT.stick.z) > 0.3) PL.pitch = approach(PL.pitch, -0.04, 1.3, dt);

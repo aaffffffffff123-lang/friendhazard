@@ -117,6 +117,7 @@ export function bindRoomTouch({ canvas, stickEl, fireEl, input, player, getSensi
       turn(kx * (scope ? 1.4 : 2.4) * sens * over * dt, ky * (scope ? 1.4 : 2.4) * sens * over * dt);
     }
     tap.held = false;
+    tap.rest = THUMBS.some((h) => h.on && (h.mode === 'look' || (h === FIRE && Math.hypot(h.e[0], h.e[1]) > 12))) ? 0 : tap.rest + dt;
     for (const h of THUMBS) {
       if (!h.on) continue;
       // 손가락 빠르기. 방향까지 넣어 고르게 해서 가만히 댄 손의 떨림은 지워진다
@@ -372,6 +373,8 @@ export function makeTapAim({ THREE, camera, live, player, input, headR, losClear
     look: null,     // 끈 채로 둔 손가락이 이어서 돌리는 몫 (bindRoomTouch가 넣는다)
     cur: false, out: false, cx: 0, cy: 0, point: () => {},   // 십자선이 마우스를 따라다니는지, 그 자리 (bindRoomTouch가 넣는다)
     held: false,    // 둘러보는 손가락이 화면에 가만히 있는지 (bindRoomTouch가 넣는다)
+    rest: 9,        // 손으로 둘러본 지 몇 초 지났는지 (bindRoomTouch가 넣는다)
+    mark: null,     // 손으로 겨눠 둔 사람
   };
   const _a = new THREE.Vector3(), _b = new THREE.Vector3(), _o = new THREE.Vector3(), _r = new THREE.Vector3(), _c = new THREE.Vector3(), _s = new THREE.Vector3();
   const focal = () => window.innerHeight / 2 / Math.tan(camera.fov * Math.PI / 360);
@@ -476,6 +479,8 @@ export function makeTapAim({ THREE, camera, live, player, input, headR, losClear
   // 지금 화면에 보이는 사람들. 조준경은 동그란 데만 보인다
   A.shown = (scope) => { const half = (scope ? Math.min(window.innerWidth, window.innerHeight) : window.innerWidth) / 2 / focal(), set = new Set(); for (const q of around()) if (Math.abs(Math.tan(clamp(wrap(player.yaw - q.yaw), -1.5, 1.5))) < half + q.at[SPOTS * 3 - 1] && visible(q)) set.add(q.p); return set; };
   A.facing = (p) => { const f = focal(); for (const q of around()) if (q.p === p) return gap(q) < 16 / f; return false; };   // 그 사람이 아직 조준점 앞에 있는지
+  // 손으로 겨눠 둔 사람이 아직 앞에 있는지. 계단에서는 걸음에 따라 위아래로 어긋나므로 좌우만 본다
+  A.kept = () => { if (A.mark && gone(A.mark)) A.mark = null; if (A.mark) for (const q of around()) if (q.p === A.mark) return Math.abs(wrap(player.yaw - q.yaw)) < 0.2 && visible(q); return false; };
   // 조준점 앞의 사람이 움직이면 화면도 절반쯤 따라간다. 손가락을 가만히 대고 있을 때, 그리고 뗀 뒤 발사 버튼으로 옮겨 가는 잠깐 동안만
   const TRAIL = { p: null, yaw: 0, pitch: 0, t: 0 };
   function trail(dt) {
@@ -575,7 +580,7 @@ export function makeTapAim({ THREE, camera, live, player, input, headR, losClear
     A.on = true; A.hold = false; A.x = x; A.y = y; A.till = now() + 0.35;
     fire();
   };
-  A.cancel = () => { if (A.cur) A.point(null); A.on = A.hold = A.over = A.held = false; A.p = TRAIL.p = null; TRAIL.t = 0; waiting = null; A.turnY = A.turnP = A.gunY = A.gunP = 0; input.tapFire = false; };
+  A.cancel = () => { if (A.cur) A.point(null); A.on = A.hold = A.over = A.held = false; A.p = A.mark = TRAIL.p = null; TRAIL.t = 0; waiting = null; A.turnY = A.turnP = A.gunY = A.gunP = 0; input.tapFire = false; };
   A.tick = (dt) => {
     aroundOld = true;
     if (A.look) A.look(dt);
@@ -600,6 +605,7 @@ export function makeTapAim({ THREE, camera, live, player, input, headR, losClear
       if (A.on && now() > A.till) { A.on = false; A.p = null; }
     }
     A.over = find(A.cur ? A.cx : window.innerWidth / 2, A.cur ? A.cy : window.innerHeight / 2, fine() ? 0 : 6, alert);   // 십자선이 다가오는 사람 위에 있는지
+    if (A.over && A.rest < 0.35) A.mark = FOUND.p;
     const k = 1 - Math.exp(-9 * dt), y = A.turnY * k, p = A.turnP * k;
     player.yaw += y; player.pitch = clamp(player.pitch + p, -1.32, 1.32); A.turnY -= y; A.turnP -= p;
     if (A.cur) { const f = focal(); A.gunY = clamp(-Math.atan((A.cx - window.innerWidth / 2) / f) * 0.62, -0.5, 0.5); A.gunP = clamp(Math.atan((window.innerHeight / 2 - A.cy) / f) * 0.5, -0.3, 0.3); }
@@ -607,4 +613,27 @@ export function makeTapAim({ THREE, camera, live, player, input, headR, losClear
   };
   A.ray = ray;
   return A;
+}
+
+// ── 걷는 길을 따라 보기 ──
+// 왼손으로 앞으로 걷기만 해도 모퉁이와 층계참에서 화면이 바닥 화살표 길을 따라 같이 돈다 (꺾을 때마다 손으로 돌리지 않아도 되게).
+// 화살표 쪽으로 걷고 있을 때만 거든다. 손으로 둘러보는 동안과 그 뒤 0.5초, 조준점에 걸린 사람을 쏘는 동안, 붙잡혔을 때는 끼어들지 않는다.
+// ahead(s, o, fresh): 지금 자리에서 길을 따라 s(m) 앞선 자리를 o에 적고 true, 길이 없으면 false. fresh: 이제 막 거들기 시작한다
+// lane: 외길(계단). 어디를 보고 걷든 길 쪽으로 맞춘다. 외길이 아니면 비스듬히 걷던 만큼은 그대로 두고, 길이 꺾이는 만큼만 같이 돈다 (옆에 있는 탄약을 주우러 갈 수 있게)
+export function makeFollow({ player, input, tap, ahead, ok = () => true, lane = false }) {
+  const P = { x: 0, z: 0 }; let on = false, w = 0, off = 0, slow = 0, busy = 0, seek = true;
+  return (dt) => {
+    const z = input.stick.z, vel = Math.hypot(player.vx, player.vz);
+    if (!ok() || tap.rest < 0.5) seek = true;   // 손으로 돌려 봤으면 어느 쪽으로 가는지 새로 정한다. 쏘거나 붙잡힌 뒤에는 가던 쪽을 이어 간다
+    busy = (seek && tap.kept()) || (input.fire && tap.over) ? 0.35 : busy - dt;   // 손으로 겨눠 둔 사람이나 쏘고 있는 사람이 있으면 화면을 돌리지 않는다
+    if (!ok() || player.clingers.length || z > -0.35 || Math.abs(input.stick.x) > -z * 0.75 || tap.rest < 0.5 || busy > 0 || !ahead((lane ? 2.1 : 1.25) + 0.14 * vel - 0.8 * clamp((slow - 0.15) / 0.3, 0, 1), P, !on && seek)) { on = false; w = slow = 0; return; }
+    const a = wrap(Math.atan2(player.x - P.x, player.z - P.z) - player.yaw);
+    if (Math.abs(a) > (lane ? 4 : on ? 1.75 : 0.6)) { on = false; w = 0; return; }
+    if (!on) { on = true; seek = false; off = lane ? 0 : a; }
+    // 문틀이나 모서리에 걸려 못 나아가면 바로 앞의 트인 자리부터 본다. 벽에 비비며 걷고 있으면 비스듬히 보던 것도 길 쪽으로 편다
+    slow = vel < 0.9 ? Math.min(1, slow + dt) : Math.max(0, slow - 3 * dt);
+    if (off && (slow > 0.1 || Math.abs(Math.sin(player.yaw) * player.vz - Math.cos(player.yaw) * player.vx) > 0.14 * vel)) off -= clamp(off, -2 * dt, 2 * dt);
+    const e = a - off, top = clamp(0.65 * vel, 1.5, 3.1), to = clamp(Math.sign(e) * Math.max(0, Math.abs(e) - 0.12) * 5, -top, top);
+    w += clamp(to - w, -9 * dt, 9 * dt); player.yaw += w * dt;   // 갑자기 빨라지거나 멎지 않게
+  };
 }

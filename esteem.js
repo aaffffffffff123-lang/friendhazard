@@ -3,7 +3,7 @@
 // 계단실은 층마다 두 번 꺾어 도는 진짜 계단이고, 사람들은 나를 보면 달려든다. 옥상에서는 맨눈과 조준경을 오가며
 // 광장에서 정신건강한 사람에게 달려드는 사람들을 쏜다. 나를 알아본 사람은 건물로 뛰어 들어와 옥상 문으로 올라온다.
 // 광장 풍경과 세 사람을 구해 내는 장면은 esteem-plaza.js 에 있다.
-import { bindRoomTouch, makeTapAim, tapButton } from './room-touch.js?v=tap4';
+import { bindRoomTouch, makeTapAim, makeFollow, tapButton } from './room-touch.js?v=tap4';
 import { makeSfxBank, makeSweeper, recordLoop, glide, softCeiling, makeLagWatch } from './sfx-bank.js';
 import { glGuard } from './gl-guard.js';
 import { makePlaza } from './esteem-plaza.js?v=st1';
@@ -4616,6 +4616,38 @@ function turnTick(dt) {
   PL.yaw = QT.from + QT.turn * k; if (QT.p1 !== null) PL.pitch = lerp(QT.p0, QT.p1, k);
   if (QT.t === 0 && QT.z) zoomSet(QT.z);
 }
+// 앞으로 걷기만 해도 화면이 계단을 따라 같이 돈다 (고시원·찜질방의 모퉁이와 같은 코드, room-touch.js).
+// 바닥 화살표와 같은 길이고, 되돌아 걸으면 되돌아가는 길을 따라간다
+let wayDir = 0, wayT = 0, wayC = -1;
+const laneOff = (d) => { laneAt(d, _ln); return Math.abs(wrapAngle(Math.atan2(PL.x - _ln.x, PL.z - _ln.z) - PL.yaw)); };
+// 손으로 탄약 쪽을 보고 걸어가는 중이면 주울 때까지 화면을 돌리지 않는다
+function toAmmo() {
+  for (const a of LEVEL.ammo) {
+    if (a.taken || Math.abs(a.y - PL.y) > 1.6) continue;
+    const dx = PL.x - a.x, dz = PL.z - a.z, d = Math.hypot(dx, dz);
+    if (d < 5 && Math.abs(wrapAngle(Math.atan2(dx, dz) - PL.yaw)) < Math.max(0.2, Math.atan2(0.6, d))) return true;
+  }
+  return false;
+}
+function wayAhead(s, o, fresh) {
+  if (AREA !== 'stairs') return false;
+  if (G.t - wayC > 0.1 || Math.hypot(PL.vx, PL.vz) > 0.9) wayT = G.t;
+  wayC = G.t;
+  if (fresh && G.t - wayT < 0.35 && toAmmo()) return false;   // 난간 너머에 있어 막혀 있으면 기다리지 않는다
+  const d0 = laneD(PL.x, PL.z, PL.y), goal = G.down ? -1 : 1;
+  // 어느 쪽으로 걷는지: 층계참 구석에서 벽을 보고 있으면 가던 쪽(올라갈 때는 위)으로 치고, 되돌아가는 쪽을 보고 있을 때만 반대로
+  if (fresh || !wayDir) wayDir = laneOff(d0 + goal * 1.3) <= laneOff(d0 - goal * 1.3) + 0.5 ? goal : -goal;
+  if (wayDir !== goal) { if (goal > 0 ? d0 < 0.8 : d0 > GOAL_D - ARC / 2) return false; laneAt(clamp(d0 + wayDir * s, 0, GOAL_D - ARC / 2), _ln); }
+  else {
+    // 위에서는 옥상 문, 내려와서는 1층 현관으로 꺾는다
+    const down = G.down, end = down ? ARC / 2 : FLOORS * LAP - ARC * 0.42, lobby = down && PL.y < 1 && PL.z > RUN, way = lobby ? 0 : Math.max(0, down ? d0 - end : end - d0);
+    const tail = !down ? 1.9 : lobby ? Math.hypot(ENT.x - PL.x, ZS - PL.z) : ZS - RUN, r = s - way;
+    if (lobby) { _ln.x = PL.x; _ln.z = PL.z; } else laneAt(down ? d0 - Math.min(s, way) : Math.min(d0 + s, end), _ln);
+    if (r > 0) { const k = clamp(r / Math.max(tail, 0.01), 0, 1); _ln.x += ((down ? ENT.x : DOOR_X) - _ln.x) * k; _ln.z += (ZS - 0.1 - _ln.z) * k; }
+  }
+  o.x = _ln.x; o.z = _ln.z; return true;
+}
+const followWay = makeFollow({ player: PL, input: INPUT, tap: TAP, ahead: wayAhead, ok: () => IS_TOUCH && QT.t <= 0, lane: true });
 for (const [id, fn] of [['reload', () => startReload()], ['swap', () => switchWeapon()], ['turn', () => quickTurn()], ['zoom', () => zoomCycle()]]) {
   const el = $(id);
   el.addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); el.classList.add('down'); if (G.state === 'play' && !PAUSED) fn(); });
@@ -4658,6 +4690,7 @@ function tick(dt) {
     if (turn) PL.yaw += turn * 2.6 * SENS * SC.sens * Math.min(1, 0.35 + keyTurnT * 2.6) * dt;
     turnTick(dt);
     TAP.tick(dt);
+    followWay(dt);
     scopeLimit(dt);
     // 휴대폰: 걸어가는 동안 시선이 바닥이나 천장에 남아 있으면 천천히 앞을 본다 (계단에서는 오르내리는 쪽)
     INPUT.lookIdle += dt;

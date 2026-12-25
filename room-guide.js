@@ -276,6 +276,8 @@ export function makeGuide({ THREE, scene, camera, nav, navFree, floorAt, fog, pl
 
   return {
     update, reset, arrows,
+    // 지금 자리에서 길을 따라 s(m) 앞선 자리를 o에 적는다. 길이 없거나 거의 다 왔으면 false
+    ahead(s, o) { if (!S.has || !reach || pn < 2 || total < 1) return false; const p = at(s); o.x = p.x; o.z = p.z; return true; },
     // 시험용: 지금 잡은 길과 표시 상태
     debug: () => ({ reach, total, pts: Array.from({ length: pn }, (_, i) => [PX[i], PZ[i]]), arrows: arrows.count, mode: S.mode, x: S.x, y: S.y, final: S.final, rel: S.rel, pin: [S.ax, S.ay, S.az] }),
   };
