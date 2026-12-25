@@ -1222,6 +1222,19 @@ const QS = new URLSearchParams(location.search);
 // 순화버전(window.HG_MILD): 총은 물총, 로켓은 물풍선. 피 대신 물이 튀고, 맞은 사람은 드러누워 운다. 원본은 그대로다.
 const MILD = !!window.HG_MILD, alt = (a, b) => MILD ? b : a;
 if (MILD) document.head.insertAdjacentHTML('beforeend', '<style>:root{--knife:#2f9be6}svg.gun>path:first-child,svg.sg>path:first-child{fill:#ff8b2e}svg.knife>path:first-child{fill:#ffdc45}svg.knife>path:last-child{stroke:#ff74b1}:is(.site .tag,#perks,#perkNotice) svg [fill="#b8642c"]{fill:#7bd02f}:is(.site .tag,#perks,#perkNotice) svg [fill="#c9742f"]{fill:#7bd02f}:is(.site .tag,#perks,#perkNotice) svg [fill="#8a4f2a"]{fill:#7bd02f}:is(.site .tag,#perks,#perkNotice) svg [fill="#aab0bd"]{fill:#ff9d4a}:is(.site .tag,#perks,#perkNotice) svg [fill="#737885"]{fill:#ff8b2e}:is(.site .tag,#perks,#perkNotice) svg [fill="#494955"]{fill:#4fb4f0}:is(.site .tag,#perks,#perkNotice) svg [fill="#454f2c"]{fill:#1f7fc4}:is(.site .tag,#perks,#perkNotice) svg [fill="#6f8040"]{fill:#2f9be6}:is(.site .tag,#perks,#perkNotice) svg [fill="#93a64c"]{fill:#ff7db8}:is(.site .tag,#perks,#perkNotice) svg [stroke="#a9bb6c"]{stroke:#a9dcfb}:is(svg.rk,svg.sg,#swapIcon) [fill="#56653a"]{fill:#2f9be6}:is(svg.rk,svg.sg,#swapIcon) [fill="#77843f"]{fill:#ff7db8}:is(svg.rk,svg.sg,#swapIcon) [fill="#3c4728"]{fill:#1f7fc4}:is(svg.rk,svg.sg,#swapIcon) [fill="#8a4f2a"]{fill:#7bd02f}#swapIcon>path:first-child[fill="#1f1a24"]{fill:#ff8b2e}</style>');
+if (MILD) {   // 한국판 글상자(/arcade/region.js)가 언어 고르기와 거절 수를 가리지 않게: 좁은 화면에서만 옮긴다
+  const root = document.documentElement.style, hudEl = document.getElementById('hud'), hello = document.getElementById('title');
+  const signLay = () => {
+    const slim = innerWidth < 600, play = slim && !hudEl.hidden;
+    if (play) { root.setProperty('--hg-sign-top', Math.round(hudEl.getBoundingClientRect().bottom + 7) + 'px'); root.setProperty('--hg-sign-left', '12px'); }
+    else { root.removeProperty('--hg-sign-left'); if (slim && hello.offsetWidth && getComputedStyle(hello).visibility !== 'hidden' && !hello.hidden) root.setProperty('--hg-sign-top', 'calc(62px + env(safe-area-inset-top))'); else root.removeProperty('--hg-sign-top'); }
+  };
+  const seen = new MutationObserver(signLay);
+  seen.observe(hudEl, { attributes: true, attributeFilter: ['hidden'] }); seen.observe(document.body, { attributes: true, attributeFilter: ['class'] });
+  seen.observe(hello, { attributes: true });
+  seen.observe(document.getElementById('perks'), { childList: true }); seen.observe(document.getElementById('powerStatus'), { attributes: true, attributeFilter: ['hidden'] });
+  addEventListener('resize', signLay); signLay();
+}
 
 let IS_TOUCH = (window.matchMedia && window.matchMedia('(pointer: coarse)').matches) || ('ontouchstart' in window) || (navigator.maxTouchPoints || 0) > 0;
 const RETURN = FHStage.entry;
