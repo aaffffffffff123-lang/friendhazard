@@ -913,7 +913,6 @@ body:not(.touch) #touchUI { display: none; }
     <div class="box">
       <button class="inkbtn" id="resume" type="button" data-fh-copy="계속">계속</button>
       <label class="sens"><span><span data-fh-copy="둘러보기 감도">둘러보기 감도</span> <b id="sensVal">1.00</b></span><input type="range" id="sens" min="0.4" max="2.2" step="0.05" value="1"></label>
-      <button class="inkbtn small" id="restart" type="button" data-fh-copy="처음부터">처음부터</button>
       <p id="pauseHint"></p>
     </div>
   </section>
@@ -5827,7 +5826,6 @@ $('pauseBtn').addEventListener('click', () => { if (G.state === 'play') setPause
 // 걸으면서도 (다른 손가락이 화면에 닿아 있어도) 눌리게
 tapButton($('pauseBtn'), () => { if (G.state === 'play') setPaused(true); });
 tapButton($('resume'), resumePlay);
-$('restart').addEventListener('click', goMainTitle);
 const sensEl = $('sens'), sensVal = $('sensVal');
 sensEl.value = SENS; sensVal.textContent = SENS.toFixed(2);
 sensEl.addEventListener('input', () => { SENS = +sensEl.value; sensVal.textContent = SENS.toFixed(2); store.set('fh_room_sens', SENS); });
