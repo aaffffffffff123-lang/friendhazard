@@ -511,7 +511,7 @@ if (!window.CSS || !CSS.supports || !CSS.supports('touch-action', 'pan-x pan-y')
 
 <title>친구하자드</title>
 <script src="./stage-link.js?sites=1"></script>
-<script src="./lang.js?v=tap1"></script>
+<script src="./lang.js?v=st1"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <script>
@@ -9487,11 +9487,11 @@ function siteAppear(s, dx, dz) {
   roomPreload(s);
 }
 // 들어갈 때 새로 받을 것이 없게 실내 페이지와 거기서 부르는 파일을 전부 미리 받아 둔다. 실내 페이지가 부르는 주소와 글자까지 같아야 한다.
-const ROOM_SHARED = ['./three.module.min.js', './sfx-bank.js', './stage-link.js?sites=1', './lang.js?v=tap1', '/arcade/region.js'];
+const ROOM_SHARED = ['./three.module.min.js', './sfx-bank.js', './stage-link.js?sites=1', './lang.js?v=st1', '/arcade/region.js'];
 const ROOM_FILES = {
-  gosiwon: ['./room-touch.js?v=tap2', './room-guide.js?v=1', './gl-guard.js', './lang.css'],
-  jjimjil: ['./room-touch.js?v=tap2', './room-guide.js?v=1', './gl-guard.js', './lang.css', './rocket-model.js'],
-  esteem: ['./esteem.js?v=fp2'],
+  gosiwon: ['./room-touch.js?v=tap3', './room-guide.js?v=1', './gl-guard.js', './lang.css'],
+  jjimjil: ['./room-touch.js?v=tap3', './room-guide.js?v=1', './gl-guard.js', './lang.css', './rocket-model.js'],
+  esteem: ['./esteem.js?v=st1', './esteem-plaza.js?v=st1', './room-touch.js?v=tap3', './room-voice.json', './gl-guard.js', './lang.css'],
 };
 const roomAsked = new Set();
 function roomPreload(s) {

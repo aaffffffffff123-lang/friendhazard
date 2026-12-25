@@ -1,113 +1,251 @@
-// 두 실내가 같은 이동 스틱·둘러보기·사격 제스처를 사용한다.
-// 왼쪽: 손가락 닿은 자리에 생기는 스틱. 오른쪽: 끌면 둘러보기, 사람을 톡 누르면 그 자리로 쏘기.
-// 누르고 있으면 그 사람이 쓰러질 때까지 쏘고, 누른 채로 끌면 쏘면서 둘러본다. 연구소 옥상 저격과 같은 손동작이다.
+// 고시원·찜질방·연구소가 같은 이동 스틱·둘러보기·사격 제스처를 사용한다.
+// 왼쪽: 손가락 닿은 자리에 생기는 스틱. 오른쪽: 끌면 둘러보고 끈 채로 두면 그쪽으로 계속 돈다. 사람을 톡 누르면 그 자리로 쏜다.
+// 누르고 있으면 그 사람이 쓰러질 때까지 쏘고, 누른 채로 끌면 쏘면서 둘러본다.
+// 조준경을 보는 동안은 걷지 않으니 왼손도 오른손과 똑같이 조준을 움직인다.
 // 사람 위에 닿아도 아주 잠깐(0.06초) 지켜보고 쏜다. 그사이 끌면 둘러보기만 하고 총은 안 나간다. 왼쪽에서 끌면 언제나 걷기다.
 // 발사 버튼은 화면 가운데 조준점으로 쏜다 (가로로 들면 엄지가 가운데까지 안 닿는다).
 const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
 
-export function bindRoomTouch({ canvas, stickEl, fireEl, input, player, getSensitivity, onTouch, skipIntro, canPlay, fireNow, tap }) {
-  const TT = { stick: null, sx: 0, sy: 0, stickTap: null, aim: '', look: null, lx: 0, ly: 0, x0: 0, y0: 0, t0: 0, far: 0, yaw: 0, pitch: 0, mode: '', drag: false, fire: null, fx: 0, fy: 0 };
+export function bindRoomTouch({ canvas, stickEl, fireEl, input, player, getSensitivity, onTouch, skipIntro, canPlay, fireNow, tap, xhairEl, aiming = () => false }) {
+  const TT = { stick: null, sx: 0, sy: 0, px: 0, py: 0, stickTap: null, aim: '', scope: false, look: null, fire: null };
   const knobEl = stickEl.querySelector('.knob');
   const STICK_R = 56;
   const TAP_MS = 260, TAP_PX = 9;        // 이보다 짧고 덜 움직였으면 톡 누른 것
   const SWIPE_MS = 200, SWIPE_PX = 15;   // 사람 위에서 시작했어도 휙 끌면 둘러보기
-  // 천천히 끌면 세밀하게, 휙 끌면 크게 돈다 (작은 움직임까지 크게 돌면 겨눈 자리를 자꾸 지나친다). 위아래는 조금 둔하게.
-  let lookV = 0, lookT = 0;
-  function touchLook(dx, dy, now) {
+  // 오른손 고리: 왼쪽 스틱과 같은 모양을 옅게 그린다. 버튼보다 아래에 깔린다
+  const ringEl = document.createElement('div');
+  ringEl.hidden = true; ringEl.style.cssText = 'position:absolute;left:0;top:0;width:0;height:0;opacity:.62';
+  ringEl.innerHTML = '<div style="position:absolute;box-sizing:border-box;left:-58px;top:-58px;width:116px;height:116px;border-radius:50%;border:2.5px solid rgba(255,255,255,.8);background:rgba(31,26,36,.16)"></div>'
+    + '<div style="position:absolute;left:-24px;top:-24px;width:48px;height:48px;border-radius:50%;background:rgba(255,255,255,.88);box-shadow:0 3px 0 rgba(31,26,36,.35)"></div>';
+  stickEl.after(ringEl);
+  const place = (el, knob, x, y, dx, dy) => { el.style.transform = `translate3d(${x}px, ${y}px, 0)`; knob.style.transform = `translate(${dx}px, ${dy}px)`; };
+
+  // ── 둘러보는 손가락 ──
+  // 끌면 손가락을 따라 돌고, 끈 채로 가만히 있으면 그쪽으로 계속 돈다. 처음 닿은 자리에서 멀리 둘수록 빨리 돌고, 떼면 바로 멈춘다 (이동 스틱과 같은 손동작).
+  // dead: 이만큼 밀 때까지는 손가락을 따라서만 돈다 (조금씩 맞추는 동안 저절로 돌지 않게). 쏘는 손가락은 힘이 들어가 밀리기 쉬우니 더 넉넉히
+  const DEAD = 18, DEAD_FIRE = 26;
+  // p 지금 자리, o 가운데, f 가장 멀리 밀었던 자리, e 가운데에서 민 만큼 [가로, 세로]
+  const thumb = () => ({ on: false, dead: DEAD, p: [0, 0], o: [0, 0], f: [0, 0], e: [0, 0], v: 0, vt: 0, t: 0, full: 0, yaw: 0, pitch: 0, mode: '', x0: 0, y0: 0, t0: 0, far: 0, drag: false });
+  const RIGHT = thumb(), LEFT = thumb(), FIRE = thumb(), THUMBS = [RIGHT, LEFT, FIRE];
+  let presser = null;   // 지금 사람을 누르고 있는 손가락 (다른 손가락이 끌어도 그 총은 그대로 나가게)
+  function hold(h, x, y, now, dead) {
+    h.on = true; h.dead = dead; h.p = [x, y]; h.o = [x, y]; h.f = [x, y]; h.e = [0, 0];
+    h.v = h.t = h.full = h.yaw = h.pitch = 0; h.vt = now;
+  }
+  function letGo(h) { h.on = false; h.mode = ''; h.t = h.full = 0; h.e = [0, 0]; if (presser === h) presser = null; if (h !== LEFT) ringEl.hidden = true; }
+  // 가운데에서 얼마나 밀었는지. 되돌릴 때는 두 배 넘게 빨리 가운데로 온 것으로 쳐서, 조금만 당겨도 멈추고 바로 반대로 돌 수 있다 (4px까지는 손떨림)
+  function push(h, x, y) {
+    const P = [x, y];
+    for (let i = 0; i < 2; i++) {
+      const d = P[i] - h.o[i], far = h.f[i] - h.o[i];
+      if (d * far <= 0 || Math.abs(d) > Math.abs(far)) h.f[i] = P[i];
+      const back = Math.max(0, Math.abs(h.f[i] - P[i]) - 4) * 1.3;
+      if (Math.abs(d) > back) h.e[i] = d - Math.sign(d) * back;
+      else { h.e[i] = 0; h.o[i] = h.f[i] = P[i]; }
+    }
+    h.p = P;
+    // 고리 끝을 넘으면 고리가 따라온다
+    const l = Math.hypot(h.e[0], h.e[1]);
+    if (l > STICK_R) for (let i = 0; i < 2; i++) { const over = h.e[i] * (1 - STICK_R / l); h.o[i] += over; h.e[i] -= over; }
+    if (h === LEFT) { stickEl.hidden = false; place(stickEl, knobEl, x - h.e[0], y - h.e[1], h.e[0], h.e[1]); }
+    else { ringEl.hidden = l < (h === FIRE ? DEAD_FIRE : 8); place(ringEl, ringEl.lastChild, x - h.e[0], y - h.e[1], h.e[0], h.e[1]); }
+  }
+  // 손가락을 따라 도는 몫. 천천히 끌면 세밀하게, 휙 끌면 크게 돈다 (작은 움직임까지 크게 돌면 겨눈 자리를 자꾸 지나친다). 위아래는 조금 둔하게.
+  function drag(h, x, y, now) {
+    const dx = x - h.p[0], dy = y - h.p[1];
     const wide = clamp(640 / window.innerWidth, 1, 1.6);
-    const dt = clamp(now - lookT, 4, 60); lookT = now;
-    lookV += (Math.hypot(dx, dy) / dt - lookV) * (1 - Math.exp(-dt / 40));   // 손가락 빠르기 (px/ms)
-    const k = clamp((lookV - 0.12) / 0.9, 0, 1);
+    const dt = clamp(now - h.vt, 4, 60); h.vt = now;
+    h.v += (Math.hypot(dx, dy) / dt - h.v) * (1 - Math.exp(-dt / 40));   // 손가락 빠르기 (px/ms)
+    const k = clamp((h.v - 0.12) / 0.9, 0, 1);
     // 조준점이 사람 위를 지나는 동안은 휙 끌어도 덜 돈다 (겨눈 사람을 지나치지 않게)
     const sensitivity = 0.0066 * getSensitivity() * (0.55 + (tap.over ? 0.22 : 0.55) * k * k * (3 - 2 * k));
+    const yaw = player.yaw, pitch = player.pitch;
     player.yaw -= dx * sensitivity * wide;
     player.pitch = clamp(player.pitch - dy * sensitivity * 0.75 * (1 + (wide - 1) * 0.4), -1.32, 1.32);
+    h.yaw += player.yaw - yaw; h.pitch += player.pitch - pitch;
     input.lookIdle = 0;
     tap.turnY = tap.turnP = 0;
+    push(h, x, y);
   }
+  // 가만히 둔 손가락이 이어서 돌리는 몫 (매 프레임). 처음 0.25초는 천천히 붙어서, 휙 끌고 떼는 손에는 거의 안 더해진다.
+  // 끝까지 민 채로 0.3초가 넘으면 조금 더 빨라진다 (뒤까지 크게 돌 때)
+  const curve = (d, dead) => Math.pow(clamp((d - dead) / (STICK_R - dead), 0, 1), 1.6);
+  tap.look = (dt) => {
+    const scope = aiming();
+    if (TT.stick !== null && TT.scope !== scope) leftTo(scope);
+    let kx = 0, ky = 0;
+    if (tap.cur && !tap.out) {
+      const edge = (v, half, dead) => { const n = v / half - 1; return Math.sign(n) * Math.pow(clamp((Math.abs(n) - dead) / (0.95 - dead), 0, 1), 1.5); };
+      kx = edge(tap.cx, window.innerWidth / 2, scope ? 0.4 : 0.35); ky = edge(tap.cy, window.innerHeight / 2, scope ? 0.45 : 0.55) * (scope ? 1 : 0.45);
+    }
+    for (const h of THUMBS) {
+      if (!h.on) continue;
+      const [ex, ey] = h.e, ax = Math.abs(ex), ay = Math.abs(ey);
+      let x, y;
+      if (scope) {   // 조준경: 위아래도 똑같이 돈다. 거의 옆으로만 밀었으면 위아래로는 안 흐른다
+        const ux = Math.max(0, ax - ay * 0.2), uy = Math.max(0, ay - ax * 0.2), l = Math.hypot(ux, uy), k = l ? curve(Math.hypot(ax, ay), h.dead) / l : 0;
+        x = ux * k; y = uy * k;
+      } else { x = curve(ax, h.dead); y = curve(ay - ax * 0.5, h.dead + 8) * 0.45; }   // 걸을 때 위아래는 똑바로 밀 때만, 천천히
+      h.t = x || y ? h.t + dt : 0;
+      h.full = Math.hypot(ax, ay) > STICK_R * 0.93 ? h.full + dt : 0;
+      const g = Math.min(1, 0.35 + h.t * 2.6) * (1 + 0.3 * clamp((h.full - 0.3) / 0.4, 0, 1));
+      kx += Math.sign(ex) * x * g; ky += Math.sign(ey) * y * g;
+    }
+    if (!kx && !ky) return;
+    // 조준점이 사람 위에 있으면 천천히 지나간다. 끝까지 밀고 있으면 덜 붙든다
+    const over = tap.over ? (scope ? 0.4 : 0.55) + 0.3 * Math.min(1, Math.hypot(kx, ky)) ** 2 : 1;
+    const w = (scope ? 1.4 : 2.4) * getSensitivity() * over * dt;
+    player.yaw -= clamp(kx, -1.3, 1.3) * w;
+    player.pitch = clamp(player.pitch - clamp(ky, -1.3, 1.3) * w, -1.32, 1.32);
+    if (ky) input.lookIdle = 0;
+    tap.turnY = tap.turnP = 0;
+  };
+
+  // 마우스를 화면 가운데에 잡아 둘 수 없는 곳(일부 앱 안 브라우저 등): 십자선이 마우스를 따라다니고 총알도 그 자리로 나간다. 가운데에서 멀리 두면 그쪽으로 계속 돈다
+  tap.point = (e) => {
+    tap.cur = !!e; tap.out = false;
+    if (e) { tap.cx = clamp(e.clientX, 0, window.innerWidth); tap.cy = clamp(e.clientY, 0, window.innerHeight); }
+    xhairEl.style.left = e ? tap.cx + 'px' : ''; xhairEl.style.top = e ? tap.cy + 'px' : '';
+    canvas.style.cursor = e ? 'none' : '';
+  };
+  document.documentElement.addEventListener('mouseleave', () => { tap.out = true; });
+
+  // 오른손, 그리고 조준경을 보는 동안의 왼손이 똑같이 쓴다. person: 사람을 누르고 있으면 쏠지
+  function lookDown(h, x, y, now, person) {
+    hold(h, x, y, now, DEAD);
+    h.x0 = x; h.y0 = y; h.t0 = now; h.far = 0; h.drag = false;
+    // 다가오는 사람 위면 'press'(아주 잠깐 지켜보고 쏜다), 빈 데면 'wait'(둘러보기를 기다린다). 빈 데를 누르고 있는데 사람이 손가락 밑으로 들어오면 그때부터 쏜다
+    if (!person) { h.mode = 'wait'; return; }
+    presser = h;
+    h.mode = tap.press(x, y, () => { h.mode = 'shoot'; h.dead = DEAD_FIRE; });
+  }
+  function lookMove(h, x, y, now) {
+    const far = Math.hypot(x - h.x0, y - h.y0), mine = presser === h;
+    h.far = Math.max(h.far, far);
+    if (h.mode === 'shoot') {
+      if (now - h.t0 < SWIPE_MS && far > SWIPE_PX) { if (mine) tap.abort(); h.mode = 'look'; h.dead = DEAD; }
+      else {
+        if (!h.drag && far <= TAP_PX) { h.p = [x, y]; return; }
+        h.drag = true; if (mine) tap.move(x, y);   // 누른 채로 끌면 쏘면서 둘러본다
+      }
+    }
+    if (h.mode === 'wait') { if (far < 4) return; h.mode = 'look'; if (mine) tap.drop(); }
+    if (h.mode === 'press') {
+      if (far <= TAP_PX) { h.p = [x, y]; if (far > 3 && mine) tap.moving(); return; }
+      // 9px부터 화면은 돈다. 아직 휙은 아니니 사람을 누른 것은 0.2초까지 남겨 둔다 (살짝 미끄러진 톡도 쏘게)
+      h.mode = 'look'; if (mine) tap.moving(true);
+    }
+    if (far > SWIPE_PX && mine && h.mode !== 'shoot') { tap.drop(); presser = null; }
+    drag(h, x, y, now);
+  }
+  // 뗐다. 톡 누른 것이면 true (톡 누르다 흔들려 살짝 돈 만큼은 되돌린다)
+  function lookUp(h, lifted, now) {
+    const mine = presser === h, go = lifted && canPlay();
+    let quick = false;
+    if (mine && (h.mode === 'press' || h.mode === 'shoot' || tap.pending())) tap.up(go);
+    else if (go && now - h.t0 < TAP_MS && h.far < TAP_PX) { player.yaw -= h.yaw; player.pitch -= h.pitch; quick = true; }
+    if (mine) tap.drop();
+    letGo(h);
+    return quick;
+  }
+
+  // 조준경을 대거나 떼면 왼손이 하던 일(걷기·조준)을 바꾼다. 손가락이 지금 있는 자리가 새 가운데다
+  function leftTo(scope) {
+    if (TT.aim) { tap.abort(); TT.aim = ''; }
+    if (!scope && presser === LEFT) tap.abort();
+    TT.scope = scope; TT.stickTap = null; TT.sx = TT.px; TT.sy = TT.py;
+    input.stick.x = input.stick.z = 0; input.stickRun = false;
+    if (scope) { lookDown(LEFT, TT.px, TT.py, performance.now(), false); LEFT.far = TAP_PX; } else letGo(LEFT);
+    stickEl.hidden = false; place(stickEl, knobEl, TT.px, TT.py, 0, 0);
+  }
+
   const inStickZone = (x, y) => { const VW = window.innerWidth, VH = window.innerHeight; return x < VW * 0.45 && (VW >= VH || y > VH * 0.42); };
   // 왼쪽이라도 엄지가 걷느라 놓이는 높이보다 위에서 사람을 누르고 있으면 쏜다 (왼쪽에서 오는 사람도 계속 쏘게). 끌면 걷기다
   const AIM_Y = 0.6;
   const aimLeft = (x, y) => TT.look === null && y < window.innerHeight * AIM_Y && tap.at(x, y);
   // 화면에 다른 손가락이 없는데 누르고 있다는 기록이 남아 있으면 (브라우저가 뗐다는 신호를 빠뜨린 것) 비우고 시작한다
-  const clean = (e) => { if (e.isPrimary && (TT.stick !== null || TT.look !== null || TT.fire !== null)) release(); };
+  const held = () => TT.stick !== null || TT.look !== null || TT.fire !== null;
+  const clean = (e) => { if (e.isPrimary && held()) release(); };
+  // 맡은 일이 없는 손가락: 양손이 다 차 있을 때 하나 더 댄 손가락. 톡 누르면 그 자리의 사람을 쏜다
+  const SPARE = new Map();
+  // 화면에 댄 채로 있던 손가락(구출 장면이나 멈춤 화면을 지나온 손가락)이 다시 움직이면 뗐다 대지 않아도 이어서 쓴다
+  function adopt(e, x, y) {
+    if (e.pointerType === 'mouse' || !e.buttons || !canPlay()) return;
+    const left = inStickZone(x, y);
+    if (left ? TT.stick !== null : TT.look !== null) return;
+    if (left) {
+      TT.stick = e.pointerId; TT.sx = TT.px = x; TT.sy = TT.py = y; TT.stickTap = null; TT.aim = ''; TT.scope = aiming();
+      stickEl.hidden = false; place(stickEl, knobEl, x, y, 0, 0);
+      if (TT.scope) { lookDown(LEFT, x, y, e.timeStamp, false); LEFT.far = TAP_PX; }
+    } else { TT.look = e.pointerId; lookDown(RIGHT, x, y, e.timeStamp, false); RIGHT.far = TAP_PX; }
+    SPARE.delete(e.pointerId);
+    try { canvas.setPointerCapture(e.pointerId); } catch (err) { /* 무시 */ }
+  }
   canvas.addEventListener('pointerdown', (e) => {
     if (e.pointerType === 'mouse') return;
     onTouch();
+    if (tap.cur) tap.point(null);
     if (skipIntro()) return;
     if (!canPlay()) return;
     clean(e);
     const x = e.clientX, y = e.clientY;
     if (TT.stick === null && inStickZone(x, y)) {
-      TT.stick = e.pointerId; TT.sx = x; TT.sy = y;
+      TT.stick = e.pointerId; TT.sx = TT.px = x; TT.sy = TT.py = y; TT.scope = aiming(); TT.aim = '';
       TT.stickTap = { x, y, t: e.timeStamp };   // 왼손으로 톡 눌러도 쏜다
       stickEl.hidden = tap.at(x, y);          // 사람 위라면 톡 누른 것일 수 있으니 끌기 시작할 때 스틱을 보여 준다
-      stickEl.style.transform = `translate3d(${TT.sx}px, ${TT.sy}px, 0)`; knobEl.style.transform = 'translate(0px, 0px)';
-      TT.aim = aimLeft(x, y) ? tap.press(x, y, () => { TT.aim = 'shoot'; }) : '';
-    } else if (TT.look === null || (TT.mode === 'wait' && !inStickZone(x, y))) {   // 가만히 얹혀 있기만 한 손가락(손바닥)은 오른쪽에 새로 닿은 손가락에 자리를 내준다
-      if (TT.aim) { tap.abort(); TT.aim = ''; }            // 오른손이 오면 왼손은 걷기로 돌아간다
-      TT.look = e.pointerId; TT.lx = TT.x0 = x; TT.ly = TT.y0 = y; TT.t0 = e.timeStamp; TT.far = TT.yaw = TT.pitch = 0; TT.drag = false;
-      // 다가오는 사람 위면 'press'(아주 잠깐 지켜보고 쏜다), 빈 데면 'wait'(둘러보기를 기다린다). 빈 데를 누르고 있는데 사람이 손가락 밑으로 들어오면 그때부터 쏜다
-      TT.mode = tap.press(x, y, () => { TT.mode = 'shoot'; });
-      lookV = 0; lookT = e.timeStamp;
-    } else return;
+      place(stickEl, knobEl, x, y, 0, 0);
+      if (TT.scope) lookDown(LEFT, x, y, e.timeStamp, aimLeft(x, y));
+      else if (aimLeft(x, y)) TT.aim = tap.press(x, y, () => { TT.aim = 'shoot'; });
+    } else if (TT.look === null || (RIGHT.mode === 'wait' && !inStickZone(x, y))) {   // 가만히 얹혀 있기만 한 손가락(손바닥)은 오른쪽에 새로 닿은 손가락에 자리를 내준다
+      if (TT.aim) { tap.abort(); TT.aim = ''; }            // 오른손이 오면 왼손은 걷기(조준경에서는 조준)로 돌아간다
+      if (presser === LEFT) { tap.abort(); presser = null; LEFT.mode = 'look'; LEFT.dead = DEAD; }
+      TT.look = e.pointerId;
+      lookDown(RIGHT, x, y, e.timeStamp, true);
+    } else { SPARE.set(e.pointerId, { x, y, t: e.timeStamp }); return; }
     try { canvas.setPointerCapture(e.pointerId); } catch (err) { /* 무시 */ }
     e.preventDefault();
   });
   canvas.addEventListener('pointermove', (e) => {
-    if (e.pointerId === TT.stick) {
-      let dx = e.clientX - TT.sx, dy = e.clientY - TT.sy;
-      const l = Math.hypot(dx, dy);
-      if (TT.aim) {   // 왼쪽에서 사람을 누르던 손가락: 끌면 쏘기를 그만두고 걷는다
-        if (l <= SWIPE_PX) { if (l > 3) tap.moving(l >= TAP_PX); return; }
-        tap.abort(); TT.aim = '';
-      }
-      if (l > TAP_PX) { TT.stickTap = null; stickEl.hidden = false; }
-      if (l > STICK_R) { const over = l - STICK_R; TT.sx += dx / l * over; TT.sy += dy / l * over; dx = e.clientX - TT.sx; dy = e.clientY - TT.sy; stickEl.style.transform = `translate3d(${TT.sx}px, ${TT.sy}px, 0)`; }
-      knobEl.style.transform = `translate(${dx}px, ${dy}px)`;
-      // 가운데 근처는 무시하고 부드럽게
-      const len = Math.hypot(dx, dy), m = len / STICK_R, dead = 0.12;
-      const k = m < dead ? 0 : clamp((m - dead) / (1 - dead), 0, 1);
-      input.stick.x = len ? dx / len * k : 0;
-      input.stick.z = len ? dy / len * k : 0;
-      // 앞으로 끝까지 밀면 달리기
-      input.stickRun = k > 0.96 && dy < 0 && Math.abs(dx) < -dy * 0.6;
-    } else if (e.pointerId === TT.look) {
-      const x = e.clientX, y = e.clientY, far = Math.hypot(x - TT.x0, y - TT.y0);
-      TT.far = Math.max(TT.far, far);
-      if (TT.mode === 'shoot') {
-        if (e.timeStamp - TT.t0 < SWIPE_MS && far > SWIPE_PX) { tap.abort(); TT.mode = 'look'; }
-        else {
-          if (!TT.drag && far <= TAP_PX) { TT.lx = x; TT.ly = y; return; }
-          TT.drag = true; tap.move(x, y);   // 누른 채로 끌면 쏘면서 둘러본다
-        }
-      }
-      if (TT.mode === 'wait') { if (far < 4) return; TT.mode = 'look'; tap.drop(); }
-      if (TT.mode === 'press') {
-        if (far <= TAP_PX) { TT.lx = x; TT.ly = y; if (far > 3) tap.moving(); return; }
-        // 9px부터 화면은 돈다. 아직 휙은 아니니 사람을 누른 것은 0.2초까지 남겨 둔다 (살짝 미끄러진 톡도 쏘게)
-        TT.mode = 'look'; tap.moving(true);
-      }
-      if (far > SWIPE_PX) tap.drop();
-      const yaw = player.yaw, pitch = player.pitch;
-      touchLook(x - TT.lx, y - TT.ly, e.timeStamp); TT.lx = x; TT.ly = y;
-      TT.yaw += player.yaw - yaw; TT.pitch += player.pitch - pitch;
+    const x = e.clientX, y = e.clientY;
+    if (e.pointerId === TT.look) { lookMove(RIGHT, x, y, e.timeStamp); return; }
+    if (e.pointerId !== TT.stick) { const q = SPARE.get(e.pointerId); if (!q || Math.hypot(x - q.x, y - q.y) > TAP_PX) adopt(e, x, y); return; }
+    TT.px = x; TT.py = y;
+    if (TT.scope) { lookMove(LEFT, x, y, e.timeStamp); return; }
+    let dx = x - TT.sx, dy = y - TT.sy;
+    const l = Math.hypot(dx, dy);
+    if (TT.aim) {   // 왼쪽에서 사람을 누르던 손가락: 끌면 쏘기를 그만두고 걷는다
+      if (l <= SWIPE_PX) { if (l > 3) tap.moving(l >= TAP_PX); return; }
+      tap.abort(); TT.aim = '';
     }
+    if (l > TAP_PX) { TT.stickTap = null; stickEl.hidden = false; }
+    if (l > STICK_R) { const over = l - STICK_R; TT.sx += dx / l * over; TT.sy += dy / l * over; dx = x - TT.sx; dy = y - TT.sy; }
+    place(stickEl, knobEl, TT.sx, TT.sy, dx, dy);
+    // 가운데 근처는 무시하고 부드럽게
+    const len = Math.hypot(dx, dy), m = len / STICK_R, dead = 0.12;
+    const k = m < dead ? 0 : clamp((m - dead) / (1 - dead), 0, 1);
+    input.stick.x = len ? dx / len * k : 0;
+    input.stick.z = len ? dy / len * k : 0;
+    // 앞으로 끝까지 밀면 달리기
+    input.stickRun = k > 0.96 && dy < 0 && Math.abs(dx) < -dy * 0.6;
   });
   function touchEnd(e) {
     const lifted = e.type === 'pointerup';
     if (e.pointerId === TT.stick) {
       const q = TT.stickTap, aim = TT.aim;
+      const quick = TT.scope ? lookUp(LEFT, lifted, e.timeStamp) && q : lifted && !aim && q && e.timeStamp - q.t < TAP_MS && canPlay();
       TT.stick = TT.stickTap = null; TT.aim = ''; input.stick.x = input.stick.z = 0; input.stickRun = false; stickEl.hidden = true;
       if (aim) tap.up(lifted && canPlay());
       // 걷는 엄지 자리에서는 다가오는 사람만 (잠깐 댔다 뗀 엄지가 자는 사람을 쏘지 않게). 오른손이 쏘는 중이면 끊지 않는다
-      else if (lifted && q && e.timeStamp - q.t < TAP_MS && canPlay() && TT.mode !== 'shoot') tap.tap(q.x, q.y, true, q.y > window.innerHeight * AIM_Y);
+      else if (quick && RIGHT.mode !== 'shoot') tap.tap(q.x, q.y, true, q.y > window.innerHeight * AIM_Y);
     }
     if (e.pointerId === TT.look) {
-      const quick = lifted && e.timeStamp - TT.t0 < TAP_MS && TT.far < TAP_PX;
-      if (TT.mode === 'press' || TT.mode === 'shoot' || tap.pending()) tap.up(lifted && canPlay());
-      else if (quick && canPlay()) { player.yaw -= TT.yaw; player.pitch -= TT.pitch; tap.tap(TT.x0, TT.y0); }   // 톡 누르다 흔들려 살짝 돈 만큼은 되돌리고 쏜다
-      TT.look = null; TT.mode = ''; tap.drop();
+      TT.look = null;
+      if (lookUp(RIGHT, lifted, e.timeStamp)) tap.tap(RIGHT.x0, RIGHT.y0);
+    }
+    const q = SPARE.get(e.pointerId);
+    if (q) {
+      SPARE.delete(e.pointerId);
+      if (lifted && canPlay() && e.timeStamp - q.t < TAP_MS && Math.hypot(e.clientX - q.x, e.clientY - q.y) < TAP_PX && RIGHT.mode !== 'shoot' && !tap.pending()) tap.tap(q.x, q.y, true);
     }
   }
   canvas.addEventListener('pointerup', touchEnd);
@@ -118,7 +256,7 @@ export function bindRoomTouch({ canvas, stickEl, fireEl, input, player, getSensi
     if (!canPlay()) return;
     clean(e);
     if (TT.fire !== null) return;
-    TT.fire = e.pointerId; TT.fx = e.clientX; TT.fy = e.clientY; lookV = 0; lookT = e.timeStamp;
+    TT.fire = e.pointerId; hold(FIRE, e.clientX, e.clientY, e.timeStamp, DEAD_FIRE);
     try { fireEl.setPointerCapture(e.pointerId); } catch (err) { /* 무시 */ }
     fireEl.classList.add('down');
     tap.cancel();
@@ -126,18 +264,16 @@ export function bindRoomTouch({ canvas, stickEl, fireEl, input, player, getSensi
     fireNow();
     input.trigger = false;
   });
-  fireEl.addEventListener('pointermove', (e) => {
-    if (e.pointerId !== TT.fire) return;
-    // 쏘면서 끌면 조준도 따라간다
-    touchLook(e.clientX - TT.fx, e.clientY - TT.fy, e.timeStamp); TT.fx = e.clientX; TT.fy = e.clientY;
-  });
-  function fireUp(e) { if (e.pointerId !== TT.fire) return; TT.fire = null; fireEl.classList.remove('down'); input.fire = false; }
+  // 쏘면서 끌면 조준도 따라간다. 끈 채로 두면 쏘면서 계속 돈다
+  fireEl.addEventListener('pointermove', (e) => { if (e.pointerId === TT.fire) drag(FIRE, e.clientX, e.clientY, e.timeStamp); });
+  function fireUp(e) { if (e.pointerId !== TT.fire) return; TT.fire = null; letGo(FIRE); fireEl.classList.remove('down'); input.fire = false; }
   fireEl.addEventListener('pointerup', fireUp); fireEl.addEventListener('pointercancel', fireUp); fireEl.addEventListener('lostpointercapture', fireUp);
   function release() {
     for (const [el, id] of [[canvas, TT.look], [canvas, TT.stick], [fireEl, TT.fire]]) {
       if (id !== null && el.hasPointerCapture(id)) el.releasePointerCapture(id);
     }
-    TT.stick = TT.look = TT.fire = TT.stickTap = null; TT.mode = TT.aim = '';
+    TT.stick = TT.look = TT.fire = TT.stickTap = null; TT.aim = '';
+    THUMBS.forEach(letGo); SPARE.clear();
     tap.cancel();
     input.stick.x = input.stick.z = 0;
     input.stickRun = input.fire = input.trigger = false;
@@ -163,7 +299,7 @@ export function tapButton(el, run) {
 // ── 톡 누른 자리로 쏘기 ──
 // 손가락이 닿은 화면 자리에서 사람을 찾고, 총알이 갈 방향을 준다. 손가락이 몸에 닿아 있으면 손가락 그대로,
 // 살짝 벗어났으면(손가락 굵기만큼) 그 사람 몸 쪽으로 보낸다. 누르고 있으면 그 사람이 쓰러질 때까지, 그다음은 손가락 옆 사람.
-export function makeTapAim({ THREE, camera, live, player, input, headR, losClear, now, shoot, dropShot = () => {}, heavy = () => false }) {
+export function makeTapAim({ THREE, camera, live, player, input, headR, losClear, now, shoot, dropShot = () => {}, heavy = () => false, fine = () => false }) {
   const PARTS = [['hc', 'hc', headR], ['ta', 'tb', 0.22], ['la', 'lb', 0.16]];
   const PAD = 24, PAD_NEXT = 46;         // 손가락 굵기 (화면 px)
   // 사람 위에 닿은 손가락을 지켜보는 시간(초). 이미 움직이기 시작했으면 조금 더, 9px 넘게 미끄러졌으면 휙인지 갈릴 때까지, 몇 발 없는 센 무기도 조금 더. 빈 데는 0.26초
@@ -172,6 +308,8 @@ export function makeTapAim({ THREE, camera, live, player, input, headR, losClear
     on: false,      // 이번 총알이 손가락 쪽으로 나가는지
     hold: false, x: 0, y: 0, p: null, part: 0, side: 0, fresh: false, till: 0, again: 0, lostT: 0, count: 0,
     turnY: 0, turnP: 0, gunY: 0, gunP: 0, over: false,
+    look: null,     // 끈 채로 둔 손가락이 이어서 돌리는 몫 (bindRoomTouch가 넣는다)
+    cur: false, out: false, cx: 0, cy: 0, point: () => {},   // 십자선이 마우스를 따라다니는지, 그 자리 (bindRoomTouch가 넣는다)
   };
   const _a = new THREE.Vector3(), _b = new THREE.Vector3(), _o = new THREE.Vector3(), _r = new THREE.Vector3(), _c = new THREE.Vector3(), _s = new THREE.Vector3();
   const focal = () => window.innerHeight / 2 / Math.tan(camera.fov * Math.PI / 360);
@@ -233,6 +371,9 @@ export function makeTapAim({ THREE, camera, live, player, input, headR, losClear
     }
     return spot(A.side, out).sub(_o).normalize();
   };
+  // 지금 쏘면 총알이 갈 곳: 톡 누른 자리, 아니면 십자선이 있는 자리 (화면 가운데, 마우스를 못 잡는 곳이면 마우스 자리)
+  A.aim = (out) => (A.on ? A.dir(out) : A.cur ? ray(A.cx, A.cy, out) : camera.getWorldDirection(out));
+  A.spot = () => (A.on ? [A.x, A.y] : A.cur ? [A.cx, A.cy] : null);
   // 쏜 뒤: 총이 그쪽을 가리키고, 시점도 그쪽으로 아주 조금 따라 돈다
   A.fired = (d) => {
     const yaw = Math.atan2(-d.x, -d.z), dy = Math.atan2(Math.sin(yaw - player.yaw), Math.cos(yaw - player.yaw)), dp = Math.asin(clamp(d.y, -1, 1)) - player.pitch;
@@ -293,8 +434,9 @@ export function makeTapAim({ THREE, camera, live, player, input, headR, losClear
     A.on = true; A.hold = false; A.x = x; A.y = y; A.till = now() + 0.35;
     fire();
   };
-  A.cancel = () => { A.on = A.hold = A.over = false; A.p = null; waiting = null; A.turnY = A.turnP = A.gunY = A.gunP = 0; input.tapFire = false; };
+  A.cancel = () => { if (A.cur) A.point(null); A.on = A.hold = A.over = false; A.p = null; waiting = null; A.turnY = A.turnP = A.gunY = A.gunP = 0; input.tapFire = false; };
   A.tick = (dt) => {
+    if (A.look) A.look(dt);
     if (waiting && now() >= waiting.t) {
       const w = waiting, grabbed = player.clingers.length > 0;
       if (w.p && !gone(w.p) && !grabbed) {
@@ -314,10 +456,11 @@ export function makeTapAim({ THREE, camera, live, player, input, headR, losClear
       input.tapFire = false;
       if (A.on && now() > A.till) { A.on = false; A.p = null; }
     }
-    A.over = find(window.innerWidth / 2, window.innerHeight / 2, 6, alert);   // 화면 가운데 조준점이 다가오는 사람 위에 있는지
+    A.over = find(A.cur ? A.cx : window.innerWidth / 2, A.cur ? A.cy : window.innerHeight / 2, fine() ? 0 : 6, alert);   // 십자선이 다가오는 사람 위에 있는지
     const k = 1 - Math.exp(-9 * dt), y = A.turnY * k, p = A.turnP * k;
     player.yaw += y; player.pitch = clamp(player.pitch + p, -1.32, 1.32); A.turnY -= y; A.turnP -= p;
-    if (now() > (A.gunT || 0)) { A.gunY = 0; A.gunP = 0; }
+    if (A.cur) { const f = focal(); A.gunY = clamp(-Math.atan((A.cx - window.innerWidth / 2) / f) * 0.62, -0.5, 0.5); A.gunP = clamp(Math.atan((window.innerHeight / 2 - A.cy) / f) * 0.5, -0.3, 0.3); }
+    else if (now() > (A.gunT || 0)) { A.gunY = 0; A.gunP = 0; }
   };
   A.ray = ray;
   return A;
