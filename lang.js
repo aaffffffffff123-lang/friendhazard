@@ -223,11 +223,11 @@ const FHLocale = (() => {
   document.documentElement.lang = language;
   // 순화버전(window.HG_MILD): 총은 물총, 로켓런처는 물풍선 발사기로 적는다
   const WATER = !window.HG_MILD ? null : {
-    ko: [[/저격 지원/, '물총 지원'], [/산탄총/g, '큰 물총'], [/권총/g, '물총'], [/로켓런처/g, '물풍선 발사기'], [/저격총/g, '저격 물총'], [/관통탄/g, '물줄기'], [/충격탄/g, '물벼락'], [/산탄/g, '물보라'], [/^총 내려놓기/, '물총 내려놓기'], [/탄약/g, '물']],
-    en: [[/sniper support/, 'water gun support'], [/Shotgun/g, 'Water blaster'], [/shotgun/g, 'water blaster'], [/Pistol/g, 'Water pistol'], [/Rocket launcher/g, 'Water balloon launcher'], [/rocket launcher/g, 'water balloon launcher'], [/Piercing rounds/, 'Water jet'], [/Impact rounds/, 'Big splash'], [/Scattershot/, 'Water spray'], [/rifle/g, 'water gun'], [/\bammo\b/g, 'water']],
-    ja: [[/狙撃支援/, '水鉄砲支援'], [/ショットガン/g, '大型水鉄砲'], [/ハンドガン/g, '水鉄砲'], [/ロケットランチャー/g, '水風船ランチャー'], [/狙撃銃/g, '狙撃水鉄砲'], [/貫通弾/, '水流'], [/衝撃弾/, '水の塊'], [/散弾/, '水しぶき'], [/銃を置く/, '水鉄砲を置く'], [/弾切れ/, '水切れ'], [/の弾/, 'の水']],
-    'zh-Hans': [[/狙击支援/, '水枪支援'], [/霰弹枪/g, '大水枪'], [/手枪/g, '水枪'], [/火箭筒/g, '水球发射器'], [/狙击枪/g, '狙击水枪'], [/穿透弹/, '水柱'], [/冲击弹/, '水炮'], [/霰弹/, '水花'], [/放下枪/, '放下水枪'], [/子弹/g, '水']],
-    'zh-Hant': [[/狙擊支援/, '水槍支援'], [/霰彈槍/g, '大水槍'], [/手槍/g, '水槍'], [/火箭筒/g, '水球發射器'], [/狙擊槍/g, '狙擊水槍'], [/貫穿彈/, '水柱'], [/衝擊彈/, '水砲'], [/霰彈/, '水花'], [/放下槍/, '放下水槍'], [/子彈/g, '水']]
+    ko: [[/저격 지원/, '물총 지원'], [/산탄총/g, '큰 물총'], [/권총/g, '물총'], [/로켓런처/g, '물풍선 발사기'], [/저격총/g, '저격 물총'], [/^관통탄?$/, '물줄기'], [/^(충격탄|파괴)$/, '물벼락'], [/산탄/g, '물보라'], [/^총 내려놓기/, '물총 내려놓기'], [/탄약/g, '물']],
+    en: [[/sniper support/, 'water gun support'], [/Shotgun/g, 'Water blaster'], [/shotgun/g, 'water blaster'], [/Pistol/g, 'Water pistol'], [/Rocket launcher/g, 'Water balloon launcher'], [/rocket launcher/g, 'water balloon launcher'], [/^(Piercing rounds|Pierce)$/, 'Water jet'], [/^Impact( rounds)?$/, 'Big splash'], [/Scattershot/, 'Water spray'], [/rifle/g, 'water gun'], [/\bammo\b/g, 'water']],
+    ja: [[/狙撃支援/, '水鉄砲支援'], [/ショットガン/g, '大型水鉄砲'], [/ハンドガン/g, '水鉄砲'], [/ロケットランチャー/g, '水風船ランチャー'], [/狙撃銃/g, '狙撃水鉄砲'], [/^貫通弾?$/, '水流'], [/^衝撃弾?$/, '水の塊'], [/散弾/, '水しぶき'], [/銃を置く/, '水鉄砲を置く'], [/弾切れ/, '水切れ'], [/の弾/, 'の水']],
+    'zh-Hans': [[/狙击支援/, '水枪支援'], [/霰弹枪/g, '大水枪'], [/手枪/g, '水枪'], [/火箭筒/g, '水球发射器'], [/狙击枪/g, '狙击水枪'], [/^穿透弹?$/, '水柱'], [/^冲击弹?$/, '水炮'], [/霰弹/, '水花'], [/放下枪/, '放下水枪'], [/子弹/g, '水']],
+    'zh-Hant': [[/狙擊支援/, '水槍支援'], [/霰彈槍/g, '大水槍'], [/手槍/g, '水槍'], [/火箭筒/g, '水球發射器'], [/狙擊槍/g, '狙擊水槍'], [/^貫穿彈?$/, '水柱'], [/^衝擊彈?$/, '水砲'], [/霰彈/, '水花'], [/放下槍/, '放下水槍'], [/子彈/g, '水']]
   }[language];
   const water = line => WATER ? WATER.reduce((s, [a, b]) => s.replace(a, b), line) : line;
   function t(source, ...args) {
