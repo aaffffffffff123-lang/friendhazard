@@ -3,7 +3,7 @@
 // 계단실은 층마다 두 번 꺾어 도는 진짜 계단이고, 사람들은 나를 보면 달려든다. 옥상에서는 맨눈과 조준경을 오가며
 // 광장에서 정신건강한 사람에게 달려드는 사람들을 쏜다. 나를 알아본 사람은 건물로 뛰어 들어와 옥상 문으로 올라온다.
 // 광장 풍경과 세 사람을 구해 내는 장면은 esteem-plaza.js 에 있다.
-import { bindRoomTouch, makeTapAim, tapButton } from './room-touch.js?v=tap3';
+import { bindRoomTouch, makeTapAim, tapButton } from './room-touch.js?v=tap4';
 import { makeSfxBank, makeSweeper, recordLoop, glide, softCeiling, makeLagWatch } from './sfx-bank.js';
 import { glGuard } from './gl-guard.js';
 import { makePlaza } from './esteem-plaza.js?v=st1';
@@ -4574,6 +4574,8 @@ const TAP = makeTapAim({
   // 조준경으로 볼 때는 난간 위에서 내려다보는 것이라 광장이 다 보인다
   losClear: (ax, ay, az, bx, by, bz) => ((scoped() || SC.lean > 0.6) && by < PZA.ROOF.y - 1) || losClear(ax, ay, az, bx, by, bz),
   shoot: () => tryFire(),
+  // 조준경을 돌리다가는 구할 사람에게 몰려든 사람들에게서만 선다 (지나다니는 사람마다 서면 광장을 훑을 수 없다)
+  stopAt: (p) => !p.far || p.j >= 0,
   dropShot: () => { WEP.fireQ = 0; }, heavy: () => WEP.cur !== 'pistol', fine: () => !IS_TOUCH,
 });
 const releaseTouch = bindRoomTouch({
