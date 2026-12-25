@@ -811,8 +811,6 @@ body.touch #ammo { right: calc(128px + var(--safe-r)); bottom: calc(24px + var(-
 #hudK b { font-family: var(--font-display); font-weight: 400; font-size: 38px; line-height: 1.05; font-variant-numeric: tabular-nums; display: inline-block; transform-origin: 100% 70%; }
 #hudK b.pop { animation: pop .18s ease-out; }
 #hudS { font-size: 13px; font-weight: 900; }
-#putdown { position: absolute; left: calc(118px + var(--safe-l)); top: calc(12px + var(--safe-t)); z-index: 6; height: 44px; padding: 0 14px; border-radius: 22px; border: 2px solid var(--ink); background: rgba(255, 255, 255, 0.9); font-weight: 900; font-size: 14px; white-space: nowrap; }
-@media (orientation: portrait) { html:not([lang=ko]) #putdown { left: calc(14px + var(--safe-l)); top: calc(66px + var(--safe-t)); height: 38px; } }
 #prompt { position: absolute; left: 50%; top: calc(50% + 46px); transform: translateX(-50%); font-weight: 900; font-size: 15px; color: #fff; text-shadow: 0 2px 0 rgba(31, 26, 36, 0.85), 0 0 6px rgba(31, 26, 36, 0.6); white-space: nowrap; letter-spacing: 0.04em; }
 #lockHint { position: absolute; left: 50%; top: calc(50% - 64px); transform: translateX(-50%); padding: 8px 14px; border: 2px solid var(--ink); border-radius: 6px; background: rgba(255, 255, 255, 0.94); color: var(--ink); font-weight: 900; font-size: 15px; white-space: nowrap; }
 #notice { position: absolute; left: 50%; bottom: calc(28% + var(--safe-b)); transform: translateX(-50%); color: var(--ink); font-weight: 900; font-size: 14px; padding: 5px 11px; border: 2px solid var(--ink); border-radius: 5px; background: rgba(255, 255, 255, 0.94); white-space: nowrap; }
@@ -926,7 +924,6 @@ body:not(.touch) #touchUI { display: none; }
     <div class="box">
       <button class="inkbtn" id="resume" type="button" data-fh-copy="계속">계속</button>
       <label class="sens"><span><span data-fh-copy="둘러보기 감도">둘러보기 감도</span> <b id="sensVal">1.00</b></span><input type="range" id="sens" min="0.4" max="2.2" step="0.05" value="1"></label>
-      <button class="inkbtn small" id="leave" type="button" data-fh-copy="거리로 돌아가기">거리로 돌아가기</button>
       <button class="inkbtn small" id="restart" type="button" data-fh-copy="처음부터">처음부터</button>
       <p id="pauseHint"></p>
     </div>
@@ -966,7 +963,6 @@ body:not(.touch) #touchUI { display: none; }
     <svg class="on" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z" fill="#1f1a24"/><path d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="#1f1a24" stroke-width="2" stroke-linecap="round"/></svg>
     <svg class="off" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z" fill="#1f1a24"/><path d="M16.5 9.5l5 5m0-5l-5 5" stroke="#1f1a24" stroke-width="2" stroke-linecap="round"/></svg>
   </button>
-  <button id="putdown" type="button" hidden data-fh-copy="총 내려놓기">총 내려놓기</button>
   <button id="pauseBtn" class="iconbtn" type="button" aria-label="일시정지" data-fh-aria="일시정지" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="5" width="4" height="14" rx="1" fill="#1f1a24"/><rect x="14" y="5" width="4" height="14" rx="1" fill="#1f1a24"/></svg></button>
   <div id="err" role="alert" hidden><p></p><button id="retryRoom" type="button" data-fh-copy="다시 시도">다시 시도</button></div>
 </div>
@@ -990,7 +986,7 @@ body:not(.touch) #touchUI { display: none; }
 </script>
 <script>
 // 거리에서 건너온 게 아니면 stage-link.js 가 첫 화면으로 돌려보낸다
-if (FHStage.entry) import('./esteem.js?v=st1').catch(function (e) { console.error(e); if (!window.__fhReady) roomFailed(); else roomIssue(FHLocale.t('3D 화면을 시작할 수 없어요.')); });
+if (FHStage.entry) import('./esteem.js?v=st2').catch(function (e) { console.error(e); if (!window.__fhReady) roomFailed(); else roomIssue(FHLocale.t('3D 화면을 시작할 수 없어요.')); });
 </script>
 </body>
 </html>

@@ -3671,7 +3671,7 @@ function rifleTick() {
   const r = PZA.rifle; if (WEP.hasRifle) return;
   const x = PZA.ROOF.x, z = PZA.ROOF.z + 0.68;
   if (Math.hypot(PL.x - x, PL.z - z) < 2.5) {   // 의자 뒤에 서 있어도 손이 닿는 거리
-    WEP.hasRifle = true; r.visible = false; sfxGetGun(); showNotice(FHLocale.t('저격총')); switchWeapon('rifle'); setSwapIcon(); $('swap').hidden = $('putdown').hidden = false;
+    WEP.hasRifle = true; r.visible = false; sfxGetGun(); showNotice(FHLocale.t('저격총')); switchWeapon('rifle'); setSwapIcon(); $('swap').hidden = false;
     // 집어 들면 가운데 사람을 겨눈 채로 눈을 댄다
     later(0.42, () => { if (WEP.cur === 'rifle' && AREA === 'roof' && !PL.clingers.length && !SC.z) swing(Math.atan2(PL.x - GX[1], PZA.ROOF.z), aimPitch(GX[1]), 0.3, 1); });
   }
@@ -3691,7 +3691,7 @@ function roofTick(dt) {
   }
   if (DK.target && DK.shut && G.t > DK.shut) { DK.target = 0; DK.speed = 3; DK.shut = 0; }
   // 다 구했으면 올라온 문으로 나가 거리로 돌아간다
-  if (G.saved === 3 && Math.hypot(PL.x - DK.x, PL.z - DK.z) < 0.95 && !PL.clingers.length) leaveLab(true);
+  if (G.saved === 3 && Math.hypot(PL.x - DK.x, PL.z - DK.z) < 0.95 && !PL.clingers.length) leaveLab();
   // 몰려드는 사람을 그만큼 쓰러뜨렸으면 풀려난다 (맞고 날아가는 게 보이게 한 박자 뒤에)
   for (let j = 0; j < 3; j++) if (open(j) && FAR.kill[j] >= NEED[G.saved]) { FAR.kill[j] = NEED[G.saved]; if ((RS.wait += dt) > 0.22) { RS.wait = 0; rescue(j); } break; }
 }
@@ -3819,9 +3819,9 @@ function pickupTick() {
   }
 }
 // ── 거리로 ──
-function leaveLab(out) {
+function leaveLab() {
   if (G.state === 'exit' || G.state === 'leaving') return;
-  G.state = 'exit'; INPUT.fire = false; if (out) sfxOut();
+  G.state = 'exit'; INPUT.fire = false; sfxOut();
   fadeTo('#ffffff', 0.8, () => {
     G.state = 'leaving';
     FHStage.send({ dir: 'out', from: 'esteem', kills: LINK_KILLS + G.kills, saved: G.saved, main: LINK.main || {} });
@@ -4134,7 +4134,7 @@ function showResult() {
   if (document.pointerLockElement) document.exitPointerLock();
   stopAllVoices(); humStop(); windStop();
   $('say').hidden = true;
-  for (const id of ['xhair', 'obj', 'ammo', 'prompt', 'touchUI', 'pauseBtn', 'hudK', 'putdown']) $(id).hidden = true;
+  for (const id of ['xhair', 'obj', 'ammo', 'prompt', 'touchUI', 'pauseBtn', 'hudK']) $(id).hidden = true;
   $('endN').textContent = LINK_KILLS + G.kills;
   $('result').hidden = false;
   els.fade.style.opacity = 0; els.fade.style.visibility = 'hidden';
@@ -4244,7 +4244,7 @@ function resetWorld() {
   playerReset(-1.3, 3.55, 0, 0); weaponsReset(); SC.lean = 0;
   GUIDE.reset();
   lastKills = -1;
-  for (const id of ['swap', 'say', 'result', 'putdown', 'hudS']) $(id).hidden = true;
+  for (const id of ['swap', 'say', 'result', 'hudS']) $(id).hidden = true;
   stairsReset();
   applyCamera(0);
 }
@@ -4329,10 +4329,6 @@ $('pauseBtn').addEventListener('click', () => { if (canPause()) setPaused(true);
 tapButton($('pauseBtn'), () => { if (canPause()) setPaused(true); });
 tapButton($('resume'), resumePlay);
 $('restart').addEventListener('click', goMainTitle);
-// 구한 만큼만 데리고 거리로 돌아간다
-function goStreet() { if (PAUSED) setPaused(false); if (G.state === 'play' || G.state === 'watch') leaveLab(false); }
-$('leave').addEventListener('click', goStreet); tapButton($('leave'), goStreet);
-$('putdown').addEventListener('click', goStreet); tapButton($('putdown'), goStreet);
 const sensEl = $('sens'), sensVal = $('sensVal');
 sensEl.value = SENS; sensVal.textContent = SENS.toFixed(2);
 sensEl.addEventListener('input', () => { SENS = +sensEl.value; sensVal.textContent = SENS.toFixed(2); store.set('fh_room_sens', SENS); });
