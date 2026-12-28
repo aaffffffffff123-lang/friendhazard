@@ -150,7 +150,7 @@ function room(c) {
     let i = take(W);
     if (i < 0) { let far = null, fd = 0; for (const t of list) if (!t.slot && t.st !== 'bomb') { const d = Math.hypot(t.x - PL.x, t.z - PL.z) + Math.abs(t.y - PL.y) * 3; if (d > fd) { fd = d; far = t; } } if (!far) return null; drop(far); i = take(W); }   // 자리가 없으면 가장 멀리 떨어진 사람이 내준다
     paint(W, i, colorOf);
-    const t = { i, v: -1, x, y, z, vx: 0, vz: 0, vy: 0, yaw, st: 'daze', t: 0, phase: rand(0, TAU), seed: rand(0, 100), jx: rand(-0.09, 0.09), jz: rand(-0.09, 0.09), spd: 0, hop: 0, tum: 0, s: S, slot: null, cd: 0, los: true, losT: rand(0, 0.3), ti: trailN, lost: 0, pose: new Float32Array(NPOSE), tgt: new Float32Array(NPOSE), f: -1, voiceKey: key || pick(c.voices), vrate: rand(1.8, 2.15), vo: null, lamb: false, lie: false, r: null };
+    const t = { i, v: -1, x, y, z, vx: 0, vz: 0, vy: 0, yaw, st: 'daze', t: 0, phase: rand(0, TAU), seed: rand(0, 100), jx: rand(-0.09, 0.09), jz: rand(-0.09, 0.09), spd: 0, hop: 0, tum: 0, s: S, ls: 1, ld: 0, slot: null, cd: 0, los: true, losT: rand(0, 0.3), ti: trailN, lost: 0, pose: new Float32Array(NPOSE), tgt: new Float32Array(NPOSE), f: -1, voiceKey: key || pick(c.voices), vrate: rand(1.8, 2.15), vo: null, lamb: false, lie: false, r: null };
     face(t, 0); list.push(t); return t;
   }
   function face(t, f) {
@@ -180,9 +180,12 @@ function room(c) {
     const a = Math.tan(vmCamera.fov * PI / 360) * -v.z, b = Math.tan(camera.fov * PI / 360) * depth;
     return out.set(v.x / a / vmCamera.aspect * camera.aspect * b, v.y / a * b, -depth).applyMatrix4(camera.matrixWorld);
   }
+  const tallOf = () => clamp((vmCamera.aspect - 0.55) / 0.9), seatScale = () => lerp(0.047, 0.056, tallOf());
+  function seatView(k, out) { const q = c.seat(k); if (!q) return null; q.g.updateWorldMatrix(true, false); return out.set(q.x, q.y, q.z).applyMatrix4(q.g.matrixWorld); }
+  function unleap(t) { if (t.slot) t.slot.by = null; t.slot = null; t.ls = 1; if (t.st === 'leap') t.st = 'run'; }   // 올라타려다 그만둔다
   function mount(t, s) {   // 다 올라왔다: 바깥 화면에서 손 화면으로 옮긴다
     const i = take(V); if (i < 0) { s.by = null; t.slot = null; t.st = 'run'; return; }
-    paint(V, i, like(W, t.i)); t.v = i; t.st = 'ride'; t.t = 0; t.f = -1; face(t, 2); for (const q of W.parts) q.m.setMatrixAt(t.i, _zero);
+    paint(V, i, like(W, t.i)); t.v = i; t.st = 'ride'; t.t = 0; t.ls = 1; t.f = -1; face(t, 2); for (const q of W.parts) q.m.setMatrixAt(t.i, _zero);
     s.a = rand(-0.3, 0.3); s.av = s.b = s.bv = 0; s.h = 0; s.hv = 0.6; pip(4, s.kind === 'top' ? 0 : s.k ? -0.5 : 0.5, 0.8);
   }
   function letGo(t, vx, vy, vz) {
@@ -191,7 +194,7 @@ function room(c) {
     if (!t.vo || t.vo.stopped) t.vo = squeal(t.voiceKey, t.vrate, c.panOf(t.x, t.z), 0.55, t.vrate * 1.5);
   }
   const lateral = () => { const q = rand(-1, 1), a = PL.yaw, k = rand(0.8, 1.6); return [Math.cos(a) * q - Math.sin(a) * k, -Math.sin(a) * q - Math.cos(a) * k]; };
-  function refuse() { sulk = 3; for (const s of slots) if (s.by) s.drop = rand(0.25, 0.75); }   // 「싫어.」 우수수 떨어지고 시무룩
+  function refuse() { sulk = 3; for (const s of slots) if (s.by) { if (s.by.st === 'leap') unleap(s.by); else s.drop = rand(0.25, 0.75); } }   // 「싫어.」 우수수 떨어지고 시무룩
   function kick(k = 1) { for (const s of slots) if (s.by) { if (s.kind === 'gun') { s.hv += 0.9 * k; s.bv -= 5 * k; } else s.bv += 1.6 * k; } }   // 쏠 때마다 들썩
 
   // ── 물줄기·물풍선에 맞은 조그만 사람: 한 번 더 줄고 통통 튄다 ──
@@ -203,7 +206,7 @@ function room(c) {
     for (let n = 0; n < 7; n++) c.drop(t.x, t.y + 0.25, t.z, d.x * 1.5 + rand(-1.2, 1.2), rand(0.6, 2.4), d.z * 1.5 + rand(-1.2, 1.2), rand(0.014, 0.034));
     fling(t, d.x * 2.6 * power + rand(-0.6, 0.6), rand(2.6, 3.8), d.z * 2.6 * power + rand(-0.6, 0.6)); pip(3, c.panOf(t.x, t.z), near(t)); return true;
   }
-  function blast(x, y, z) { for (const t of list) { if (t.st === 'ride') continue; const dx = t.x - x, dz = t.z - z, d = Math.hypot(dx, dz, t.y - y); if (d > 4.6) continue; const k = 1 - d / 6, L = Math.hypot(dx, dz) || 1; t.r = null; fling(t, dx / L * 6 * k + rand(-1, 1), rand(4.5, 7) * k + 1, dz / L * 6 * k + rand(-1, 1)); } }
+  function blast(x, y, z) { for (const t of list) { if (t.st === 'ride') continue; const dx = t.x - x, dz = t.z - z, d = Math.hypot(dx, dz, t.y - y); if (d > 4.6) continue; const k = 1 - d / 6, L = Math.hypot(dx, dz) || 1; if (t.st === 'leap') unleap(t); t.r = null; fling(t, dx / L * 6 * k + rand(-1, 1), rand(4.5, 7) * k + 1, dz / L * 6 * k + rand(-1, 1)); } }
   function board(r) { const on = slots.filter((q) => q.kind === 'gun' && q.by && q.by.st === 'ride'), s = on.find((q) => !q.k) || on[0], t = s && s.by; if (!t) return; give(V, t.v); t.v = -1; s.by = null; t.slot = null; t.st = 'bomb'; t.r = r; t.t = 0; face(t, 1); climbT = 0.6; }   // 물풍선을 타고 간다
 
   // ── 매 프레임: 움직임 ──
@@ -224,19 +227,30 @@ function room(c) {
     }
     // 가끔은 힘이 빠져서 미끄러진다
     if (G.state === 'play' && (slipT -= dt) <= 0) { slipT = rand(13, 22); const r = slots.filter((s) => s.kind === 'top' && s.by && s.by.st === 'ride' && s.by.t > 5); if (r.length) { const [x, z] = lateral(); letGo(pick(r).by, x * 0.6, 0, z * 0.6); climbT = 1.6; } }
-    // 빈자리 채우기: 가까이 있는 사람부터 뛰어오른다
+    const fx = -Math.sin(PL.yaw), fz = -Math.cos(PL.yaw);
+    // 빈자리 채우기: 가까이 있는 사람부터 뛰어오른다. 물총에는 앞에 있는 사람만
     if (climbT <= 0 && !(sulk > 0) && G.state === 'play' && !c.busy()) for (const s of slots) {
       if (s.by || s.need > count() || (s.kind === 'gun' && !c.seat(s.k))) continue;
-      let best = null, bd = 2.9; for (const t of list) if (!t.slot && t.st === 'run' && t.cd <= 0 && !t.lie && Math.abs(t.y - PL.y) < 0.9) { const d = Math.hypot(t.x - PL.x, t.z - PL.z); if (d < bd) { bd = d; best = t; } }
-      if (best) { s.by = best; best.slot = s; best.st = 'leap'; best.t = 0; best.fx = best.x; best.fy = best.y; best.fz = best.z; climbT = 0.55; pip(4, c.panOf(best.x, best.z), 0.6); } break;
+      let best = null, bd = 2.9; for (const t of list) if (!t.slot && t.st === 'run' && t.cd <= 0 && !t.lie && Math.abs(t.y - PL.y) < 0.9 && (s.kind === 'top' || (t.x - PL.x) * fx + (t.z - PL.z) * fz > 0.6)) { const d = Math.hypot(t.x - PL.x, t.z - PL.z); if (d < bd) { bd = d; best = t; } }
+      if (best) { s.by = best; best.slot = s; best.st = 'leap'; best.t = 0; best.fx = best.x; best.fy = best.y; best.fz = best.z; best.ld = 0; climbT = 0.55; pip(4, c.panOf(best.x, best.z), 0.6); } break;
     }
     // 화면 아래에 막 들어오는 자리부터 부채꼴로 모인다
-    const fx = -Math.sin(PL.yaw), fz = -Math.cos(PL.yaw), lead = 0.42, front = clamp((PL.eye - PL.y - 0.05) / Math.tan(clamp(camera.fov * PI / 360 - PL.pitch, 0.25, 1.4)), 0.95, 2.5) + 0.1;
+    const lead = 0.42, front = clamp((PL.eye - PL.y - 0.05) / Math.tan(clamp(camera.fov * PI / 360 - PL.pitch, 0.25, 1.4)), 0.95, 2.5) + 0.1;
     const n = list.length; let g = 0;
     for (let a = 0; a < n; a++) {
       const t = list[a]; t.t += dt; if (t.cd > 0) t.cd -= dt;
       if (t.st === 'ride') continue;
-      if (t.st === 'leap') { const k = clamp(t.t / 0.32), q = ease(k); t.x = lerp(t.fx, PL.x + fx * 0.3, q); t.z = lerp(t.fz, PL.z + fz * 0.3, q); t.y = lerp(t.fy, PL.eye - 0.75, q) + Math.sin(k * PI) * 0.3; t.yaw = turn(t.yaw, Math.atan2(PL.x - t.x, PL.z - t.z), 14, dt); if (k >= 1) mount(t, t.slot); continue; }
+      if (t.st === 'leap') {
+        if (t.slot.kind === 'top') {   // 발밑을 지나 등 뒤로 간 다음, 등을 타고 올라가 위에서 고개를 내민다
+          const k = clamp(t.t / 0.42), x = lerp(t.fx, PL.x - fx * 0.4, k), z = lerp(t.fz, PL.z - fz * 0.4, k); t.x = x; t.z = z; t.y = approach(t.y, c.floorAt(x, z, t.y), 18, dt); t.spd = 3; t.phase += 51 * dt;
+          t.yaw = turn(t.yaw, Math.atan2(PL.x - fx * 0.5 - x, PL.z - fz * 0.5 - z), 16, dt); if (k >= 1) mount(t, t.slot); continue;
+        }
+        const v = seatView(t.slot.k, _v); if (!v) { unleap(t); continue; }   // 물총 위에 보이는 바로 그 자리로 폴짝
+        if (!t.ld) { toWorld(v, 1.5, _w); t.ld = c.losClear(PL.x, PL.eye, PL.z, _w.x, _w.y, _w.z) ? 1.5 : 0.7; }
+        const k = clamp(t.t / 0.36), q = ease(k), m = seatScale() * Math.tan(camera.fov * PI / 360) * t.ld / (Math.tan(vmCamera.fov * PI / 360) * -v.z); toWorld(v, t.ld, _w);
+        t.ls = lerp(1, m / t.s, q); t.x = lerp(t.fx, _w.x, q); t.z = lerp(t.fz, _w.z, q); t.y = lerp(t.fy, _w.y - (C.HIP_Y - 0.1) * m, q) + Math.sin(k * PI) * 0.22;
+        t.yaw = turn(t.yaw, Math.atan2(PL.x - t.x, PL.z - t.z), 14, dt); if (k >= 1) mount(t, t.slot); continue;
+      }
       if (t.st === 'bomb') { const r = t.r; if (!r || !c.rockets.includes(r)) { t.r = null; const [x, z] = lateral(); fling(t, -x * 1.4, rand(4, 6), -z * 1.4); continue; } t.x = r.x; t.y = r.y - 0.05; t.z = r.z; t.yaw = Math.atan2(-r.vx, -r.vz); continue; }
       const floor = c.floorAt(t.x, t.z, t.y);
       if (t.st === 'air') {
@@ -287,7 +301,7 @@ function room(c) {
       const h = clamp(Math.abs(q.b) * 4 + q.h * 12), a = lerp(lerp(-0.7, -2.65, up), -2.9, h); o[P.LSX] = a + 0.3 * Math.sin(T * 11 + sd) * up; o[P.RSX] = a - 0.3 * Math.sin(T * 11 + sd) * up; o[P.LSZ] = lerp(0.35, 0.5, up); o[P.RSZ] = -o[P.LSZ]; return;
     }
     if (t.st === 'daze') { o[P.HW] = Math.sin(t.t * 14) * 0.6; o[P.LSX] = o[P.RSX] = -0.9; o[P.LEX] = o[P.REX] = -0.9; o[P.HX] = 0.25; return; }
-    if (t.st === 'air' || t.st === 'leap') { const a = t.st === 'leap' ? -2.7 : -1.6; o[P.LSX] = o[P.RSX] = a; o[P.LSZ] = t.st === 'leap' ? 0.3 : 1.2; o[P.RSZ] = -o[P.LSZ]; o[P.LHX] = o[P.RHX] = -0.9; o[P.LKX] = o[P.RKX] = 1.2; return; }
+    if (t.st === 'air' || (t.st === 'leap' && t.slot.kind !== 'top')) { const a = t.st === 'leap' ? -2.7 : -1.6; o[P.LSX] = o[P.RSX] = a; o[P.LSZ] = t.st === 'leap' ? 0.3 : 1.2; o[P.RSZ] = -o[P.LSZ]; o[P.LHX] = o[P.RHX] = -0.9; o[P.LKX] = o[P.RKX] = 1.2; return; }
     if (t.st === 'bomb') { o[P.LHX] = o[P.RHX] = -1.2; o[P.LHZ] = 0.8; o[P.RHZ] = -0.8; o[P.LKX] = o[P.RKX] = 1.3; o[P.LSX] = -2.8 + 0.3 * Math.sin(T * 24); o[P.RSX] = -2.8 - 0.3 * Math.sin(T * 24); o[P.LSZ] = 0.4; o[P.RSZ] = -0.4; o[P.HX] = -0.2; return; }
     if (sulk > 0) { o[P.HX] = 0.6; o[P.SX] = 0.22; o[P.LSX] = o[P.RSX] = -0.12; o[P.LSZ] = 0.06; o[P.RSZ] = -0.06; t.hop = 0; return; }   // 시무룩
     const g = clamp(t.spd / 1.6), beg = 1 - clamp(t.spd / 1.1), up = clamp((Math.atan2(PL.eye - t.y - 0.4, Math.hypot(PL.x - t.x, PL.z - t.z)) - 0.1), 0, 0.85);
@@ -314,9 +328,9 @@ function room(c) {
       _v.set(u * hh * as * 0.5, H + bob * H, z); out.compose(_v, _q, _w.setScalar(sc)).multiply(_m2.makeRotationFromQuaternion(_q2)).multiply(_m2.makeTranslation(0, -hid, 0)); return;
     }
     const q = c.seat(s.k); if (!q) { out.copy(_zero); return; }
-    const sc = lerp(0.047, 0.056, tall) * (q.s || 1) * pop; if (!s.seat) s.seat = V3().set(q.x, q.y, q.z); s.seat.y = approach(s.seat.y, q.y, 22, dtNow); s.seat.x = q.x; s.seat.z = q.z;
+    const sc = seatScale() * (q.s || 1) * pop; if (!s.seat) s.seat = V3().set(q.x, q.y, q.z); s.seat.y = approach(s.seat.y, q.y, 22, dtNow); s.seat.x = q.x; s.seat.z = q.z;
     q.g.updateWorldMatrix(true, false); _q.setFromEuler(_e.set(s.b * 0.9, q.yaw || 0, s.a * 0.6, 'YXZ'));
-    out.compose(_v.copy(s.seat).add(_w.set(0, s.h * 0.35 - (1 - ease(e)) * 0.16, 0)), _q, _w.setScalar(sc)).premultiply(q.g.matrixWorld).multiply(_m2.makeTranslation(0, -(C.HIP_Y - 0.1), 0));
+    out.compose(_v.copy(s.seat).add(_w.set(0, s.h * 0.35, 0)), _q, _w.setScalar(sc)).premultiply(q.g.matrixWorld).multiply(_m2.makeTranslation(0, -(C.HIP_Y - 0.1), 0));
   }
   let dtNow = 0.016;
   function draw(dt) {
@@ -331,7 +345,7 @@ function room(c) {
         for (const q of V.parts) q.m.setMatrixAt(t.v, q.name === 'lamb' && !t.lamb ? _zero : _m2.multiplyMatrices(_m, CR[q.node].matrixWorld));
         t.slot.p.set(0, C.HEAD_UP, 0).applyMatrix4(CR.neck.matrixWorld).applyMatrix4(_m); face(t, t.vo && !t.vo.stopped && Math.sin(G.t * 24 + t.seed) > -0.2 ? 1 : 2); continue;
       }
-      CR.root.scale.setScalar(t.s); t.pose[P.LIFT] = t.hop; if (t.st === 'air') t.pose[P.RP] = t.tum; else if (!t.lie) t.pose[P.RP] = 0; if (t.st !== 'run') t.hop = 0;
+      CR.root.scale.setScalar(t.s * t.ls); t.pose[P.LIFT] = t.hop; if (t.st === 'air') t.pose[P.RP] = t.tum; else if (!t.lie) t.pose[P.RP] = 0; if (t.st !== 'run') t.hop = 0;
       const l = t.lie && t.st !== 'air' ? 0.7 * t.s : 0; applyRig(CR, t.pose, t.x + Math.sin(t.yaw) * l, t.y, t.z + Math.cos(t.yaw) * l, t.yaw);
       for (const q of W.parts) q.m.setMatrixAt(t.i, q.name === 'lamb' && !t.lamb ? _zero : CR[q.node].matrixWorld);
       if (t.st !== 'air' && t.st !== 'bomb') face(t, t.vo && !t.vo.stopped && Math.sin(G.t * 24 + t.seed) > -0.2 ? 1 : 0);
