@@ -4302,7 +4302,7 @@ function overTickDraw() {
 }
 // 맞은 자리에 터지는 만화 별
 function burst(g, x, y, t, rad, mode, seed) {
-  const u = clamp(t / 0.36, 0, 1), sc = 1 - smooth(0.05, 0.18, t), pep = mode ? '#ffca3e' : '#ff9c69';
+  const u = clamp(t / 0.36, 0, 1), sc = 1 - smooth(0.05, 0.18, t), pep = mode ? alt('#ffca3e', '#7fd0ff') : alt('#ff9c69', '#a6dcfb');
   g.save(); g.translate(x, y); g.rotate(0.72 * seed);
   if (sc > 0.01) for (const [w, h, col] of [[1.12, 0.38, pep], [0.77, 0.28, '#fffffb']]) { g.beginPath(); for (let j = 0; j < 20; j++) { const z = j * Math.PI / 10, r = (j % 2 ? h : w * (0.72 + 0.28 * Math.sin(j * 7 + seed))) * rad * sc; g[j ? 'lineTo' : 'moveTo'](r * Math.cos(z), r * Math.sin(z)); } g.closePath(); g.fillStyle = col; g.fill(); }
   for (let j = 0; j < 12; j++) {

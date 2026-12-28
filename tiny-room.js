@@ -304,7 +304,7 @@ function room(c) {
   function rideMatrix(t, s, out) {
     const hh = Math.tan(vmCamera.fov * PI / 360), as = vmCamera.aspect, tall = clamp((as - 0.55) / 0.9), e = clamp(t.t / 0.42), pop = 1 + Math.sin(e * PI) * 0.12;
     if (s.kind === 'top' && lensOn) {   // 조준경: 동그라미 위쪽에서 번갈아 고개를 내민다
-      const H = hh * 0.5, R = H * lensOn, sc = Math.min(R, H) * 0.44, x = [0.12, -0.6, 0.62][s.k] * Math.min(R, H * as), y = Math.min(H, Math.sqrt(R * R - x * x)), peek = clamp(Math.sin(G.t * 0.62 + s.k * 2.2) * 2.4 + 1.1), hid = 1.7 - [1.2, 1.0, 1.05][s.k] * peek * (1 + 2.2 * Math.pow(e - 1, 3) + 1.2 * Math.pow(e - 1, 2));
+      const H = hh * 0.5, R = H * lensOn, sc = Math.min(R, H) * 0.44, x = [0.12, -0.6, 0.62][s.k] * Math.min(R, H * as), y = Math.min(H, Math.sqrt(R * R - x * x)), peek = s.k === 2 && tall < 0.4 ? 0 : clamp(Math.sin(G.t * 0.62 + s.k * 2.2) * 2.4 + 0.7), hid = 1.7 - [1.2, 1.0, 1.05][s.k] * peek * (1 + 2.2 * Math.pow(e - 1, 3) + 1.2 * Math.pow(e - 1, 2));
       _q.setFromEuler(_e.set(s.b * 0.6, 0, PI + s.a - x / R * 0.35 + 0.07 * Math.sin(G.t * 1.9 + t.seed), 'XYZ')); out.compose(_v.set(x, y, -0.5), _q, _w.setScalar(sc)).multiply(_m2.makeTranslation(0, -hid, 0)); return;
     }
     if (s.kind === 'top') {
