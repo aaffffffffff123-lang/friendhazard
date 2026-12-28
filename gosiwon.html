@@ -4774,7 +4774,8 @@ const TN = TNS ? FHTiny.room({
   mat: crowdMat, headMat: crowdHeadMat, out: OUT_LIT, faceTex: TEX.face, parent: scene, linkKills: LINK_KILLS, voices: [...F_KEYS_F, ...F_KEYS_M], snd: TNS, ac: () => ac, ok, muted: () => MUTED && !OFFLINE, rockets: [],
   floorAt, collide: (o, r) => collideCircle(o, r, o.y + 0.05, o.y + 0.5), face: setFace, busy: () => WEP.switchT > 0 || WEP.stabT > 0 || PL.clingers.length > 0,
   drop: (x, y, z, vx, vy, vz, r) => ptSpawn(0, x, y, z, vx, vy, vz, r, 0x62bff5), puddle: (x, y, z, s) => addDecal(x, floorAt(x, z), z, 0, 1, 0, s, 3, 0.7),
-  seat: (k) => WEP.cur === 'pistol' ? (k === 2 ? { g: VM.arms[1].g, x: 0.024, y: -0.11, z: 0.135, yaw: 0.5, s: 1.05 } : { g: VM.arms[k].g, x: 0, y: k === 0 && VM.knife.visible ? 0.03 : 0.112, z: k === 0 && VM.knife.visible ? 0.01 : -0.028, yaw: k ? 0.3 : -0.3 })
+  arm: () => WEP.cur === 'pistol' ? { g: VM.arms[1].g, o: [-0.004, -0.112, 0.05], d: [-0.3, -0.62, 0.72], s: [0, 0.112, -0.028] } : { g: VM.shot.pump, o: [-0.02, -0.055, 0.03], d: [-0.42, -0.55, 0.72], s: [0, 0.056, 0.04] },
+  seat: (k) => WEP.cur === 'pistol' ? (k > 1 ? { g: VM.arms[3 - k].g, x: k === 2 ? 0.024 : -0.024, y: -0.11, z: 0.135, yaw: k === 2 ? 0.5 : -0.5, s: 1.05 } : { g: VM.arms[k].g, x: 0, y: k === 0 && VM.knife.visible ? 0.03 : 0.112, z: k === 0 && VM.knife.visible ? 0.01 : -0.028, yaw: k ? 0.3 : -0.3 })
     : [{ g: VM.shot.g, x: 0, y: 0.056, z: -0.34, yaw: -0.4, s: 1.1 }, { g: VM.shot.g, x: 0, y: 0.056, z: -0.06, yaw: -0.4 }, null][k],
 }) : null;
 // 게임 시간 기준 예약 (멈춤 동안에는 안 흐름)

@@ -1,6 +1,7 @@
 // 한국판 실내(고시원·찜질방·연구소) 공용.
 // 물에 젖은 사람은 빨래 잘못 돌린 니트처럼 세 번에 나눠 쪼그라들고(몸이 먼저, 머리가 나중), 조그매진 채로 계속 따라다닌다.
-// 거절할수록 물총 위에 올라앉고 화면 위에서 거꾸로 고개를 내민다. 원본에서는 이 파일을 부르지 않는다.
+// 거절할수록 더 달라붙는다: 물총과 손목에 올라앉고, 한 명은 팔을 타고 걸어와 내 머리 위에 걸터앉아 다리를 달랑거리다 고개 숙여 내 얼굴을 본다.
+// 원본에서는 이 파일을 부르지 않는다.
 window.FHTiny = (() => {
 const PI = Math.PI, TAU = PI * 2;
 const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v)), lerp = (a, b, k) => a + (b - a) * k;
@@ -69,7 +70,7 @@ function room(c) {
     });
   })();
   const W = makeSet(MAX, lite, c.mat, c.headMat, c.out, c.parent);
-  // 물총 위·화면 위에 매달린 사람은 손과 같은 화면에 그린다
+  // 물총·손목·머리 위에 올라앉은 사람은 손과 같은 화면에 그린다
   const toon = (extra) => new THREE.MeshToonMaterial({ color: 0xffffff, gradientMap: c.GRAD, ...extra }), vHead = toon({ map: c.faceTex });
   vHead.onBeforeCompile = (sh) => { sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec2 aFace;').replace('#include <uv_vertex>', `#include <uv_vertex>\n#ifdef USE_MAP\n  vMapUv = vMapUv * vec2(${kx.toFixed(6)}, 0.5) + aFace;\n#endif`); };
   vHead.customProgramCacheKey = () => 'tiny-vm-head' + kx;
@@ -88,9 +89,9 @@ function room(c) {
   const V = makeSet(RIDE, c.CROWD_GEO, toon(), vHead, vOut, vmCamera);
 
   const list = [], trail = []; let trailN = 0, arriveN = 0, arriveT = 0, sulk = 0, sayT = 1, pipT = 0, voT = 0, climbT = 0, lastYaw = 0, slipT = 12;
-  // 매달리는 자리: need = 이만큼 거절하면 한 자리가 더 열린다. a·b 는 흔들림(좌우·앞뒤), h 는 튀어 오름
+  // 달라붙는 자리: top = 내 머리 위(목말), gun = 물총과 손목. need = 이만큼 거절하면 한 자리가 더 열린다. a·b 는 흔들림(좌우·앞뒤), h 는 튀어 오름
   const slot = (need, kind, k) => ({ need, kind, k, by: null, drop: 0, a: 0, av: 0, b: 0, bv: 0, h: 0, hv: 0, seat: null, p: V3() });
-  const slots = [slot(3, 'top', 0), slot(6, 'gun', 1), slot(10, 'gun', 0), slot(15, 'top', 1), slot(21, 'gun', 2), slot(30, 'top', 2)];
+  const slots = [slot(3, 'top', 0), slot(6, 'gun', 1), slot(10, 'gun', 0), slot(16, 'gun', 2), slot(24, 'gun', 3)];
   const count = () => G.kills + Math.min(10, c.linkKills * 0.25);
 
   // ── 소리 ──
@@ -150,7 +151,7 @@ function room(c) {
     let i = take(W);
     if (i < 0) { let far = null, fd = 0; for (const t of list) if (!t.slot && t.st !== 'bomb') { const d = Math.hypot(t.x - PL.x, t.z - PL.z) + Math.abs(t.y - PL.y) * 3; if (d > fd) { fd = d; far = t; } } if (!far) return null; drop(far); i = take(W); }   // 자리가 없으면 가장 멀리 떨어진 사람이 내준다
     paint(W, i, colorOf);
-    const t = { i, v: -1, x, y, z, vx: 0, vz: 0, vy: 0, yaw, st: 'daze', t: 0, phase: rand(0, TAU), seed: rand(0, 100), jx: rand(-0.09, 0.09), jz: rand(-0.09, 0.09), spd: 0, hop: 0, tum: 0, s: S, ls: 1, ld: 0, slot: null, cd: 0, los: true, losT: rand(0, 0.3), ti: trailN, lost: 0, pose: new Float32Array(NPOSE), tgt: new Float32Array(NPOSE), f: -1, voiceKey: key || pick(c.voices), vrate: rand(1.8, 2.15), vo: null, lamb: false, lie: false, r: null };
+    const t = { i, v: -1, x, y, z, vx: 0, vz: 0, vy: 0, yaw, st: 'daze', t: 0, phase: rand(0, TAU), seed: rand(0, 100), jx: rand(-0.09, 0.09), jz: rand(-0.09, 0.09), spd: 0, hop: 0, tum: 0, s: S, ls: 1, ld: 0, slot: null, cl: 1, pk: 0, pkOn: false, pkT: 0, said: false, cd: 0, los: true, losT: rand(0, 0.3), ti: trailN, lost: 0, pose: new Float32Array(NPOSE), tgt: new Float32Array(NPOSE), f: -1, voiceKey: key || pick(c.voices), vrate: rand(1.8, 2.15), vo: null, lamb: false, lie: false, r: null };
     face(t, 0); list.push(t); return t;
   }
   function face(t, f) {
@@ -171,7 +172,7 @@ function room(c) {
     const t = make(o.x, PL.y, o.z, PL.yaw + PI, (q) => _col.set(cols[q.kind] || '#ffffff')); if (t) t.st = 'run';
   }
   function settle() {
-    for (const s of slots) { if (s.by || s.need > count() || (s.kind === 'gun' && !c.seat(s.k))) continue; newcomer(); const t = list[list.length - 1]; if (!t || t.slot) return; s.by = t; t.slot = s; mount(t, s); t.t = 1; s.a = s.av = s.hv = 0; }
+    for (const s of slots) { if (s.by || s.need > count() || (s.kind === 'gun' && !c.seat(s.k))) continue; newcomer(); const t = list[list.length - 1]; if (!t || t.slot) return; s.by = t; t.slot = s; mount(t, s); t.t = 1; t.cl = 1; s.a = s.av = s.hv = 0; }
   }
   function fling(t, vx, vy, vz) { t.st = 'air'; t.t = 0; t.vx = vx; t.vy = vy; t.vz = vz; t.cd = 1.1; face(t, 1); }
 
@@ -182,12 +183,22 @@ function room(c) {
   }
   const tallOf = () => clamp((vmCamera.aspect - 0.55) / 0.9), seatScale = () => lerp(0.047, 0.056, tallOf());
   function seatView(k, out) { const q = c.seat(k); if (!q) return null; q.g.updateWorldMatrix(true, false); return out.set(q.x, q.y, q.z).applyMatrix4(q.g.matrixWorld); }
+  // 물총 위에서 손목으로 폴짝 내려와 소매 위를 걸어 내 몸 쪽으로 오는 길 (k 0..1)
+  const _dir = V3(), _nor = V3(), _pos = V3(), CLIMB = 1.5, JUMP = 0.2;
+  function armView(k, out) {
+    const a = c.arm(); if (!a) return null; a.g.updateWorldMatrix(true, false);
+    _dir.set(a.d[0], a.d[1], a.d[2]).normalize(); _nor.set(0, 1, 0).addScaledVector(_dir, -_dir.y).normalize();
+    out.set(a.o[0], a.o[1], a.o[2]).addScaledVector(_dir, lerp(0.004, 0.235, clamp((k - JUMP) / (1 - JUMP)))).addScaledVector(_nor, 0.05);
+    if (k < JUMP) { const q = k / JUMP; out.set(lerp(a.s[0], out.x, q), lerp(a.s[1], out.y, q * q) + 0.045 * Math.sin(q * PI), lerp(a.s[2], out.z, q)); }
+    return out.applyMatrix4(a.g.matrixWorld);
+  }
   function unleap(t) { if (t.slot) t.slot.by = null; t.slot = null; t.ls = 1; if (t.st === 'leap') t.st = 'run'; }   // 올라타려다 그만둔다
   function mount(t, s) {   // 다 올라왔다: 바깥 화면에서 손 화면으로 옮긴다
     const i = take(V); if (i < 0) { s.by = null; t.slot = null; t.st = 'run'; return; }
-    paint(V, i, like(W, t.i)); t.v = i; t.st = 'ride'; t.t = 0; t.ls = 1; t.f = -1; face(t, 2); for (const q of W.parts) q.m.setMatrixAt(t.i, _zero);
+    paint(V, i, like(W, t.i)); t.v = i; t.st = 'ride'; t.t = 0; t.ls = 1; t.cl = s.kind === 'top' && c.arm() ? 0 : 1; t.pk = 0; t.pkOn = false; t.pkT = 0.9; t.f = -1; face(t, s.kind === 'top' ? 0 : 2); for (const q of W.parts) q.m.setMatrixAt(t.i, _zero);
     s.a = rand(-0.3, 0.3); s.av = s.b = s.bv = 0; s.h = 0; s.hv = 0.6; pip(4, s.kind === 'top' ? 0 : s.k ? -0.5 : 0.5, 0.8);
   }
+  const s2 = (s) => { s.a = rand(-0.2, 0.2); s.av = s.b = s.bv = 0; };
   function letGo(t, vx, vy, vz) {
     const s = t.slot; toWorld(s.p, 0.8, _v); if (t.v >= 0) give(V, t.v); t.v = -1; s.by = null; t.slot = null;
     t.x = _v.x; t.z = _v.z; t.y = Math.max(PL.y + 0.05, _v.y - 0.3); c.collide(t, 0.12); t.pose[P.LIFT] = 0; fling(t, vx, vy, vz); t.cd = 1.6; pip(4, c.panOf(t.x, t.z), 0.7);
@@ -216,22 +227,22 @@ function room(c) {
     const last = trail[(trailN - 1) & 63]; if (!last || Math.hypot(PL.x - last.x, PL.z - last.z) > 0.35 || Math.abs(PL.y - last.y) > 0.4) trail[trailN++ & 63] = { x: PL.x, y: PL.y, z: PL.z };
     if (arriveN > 0 && G.state === 'play' && (arriveT -= dt) <= 0) { arriveT = 0.14; arriveN--; newcomer(); }
     if (sulk > 0) sulk -= dt; climbT -= dt;
-    // 매달린 사람의 흔들림
+    // 올라앉은 사람의 흔들림
     for (const s of slots) {
       if (s.drop > 0 && (s.drop -= dt) <= 0) { s.drop = 0; if (s.by && s.by.st === 'ride') { const [x, z] = lateral(); letGo(s.by, x, rand(0.2, 1.4), z); } }
       const top = s.kind === 'top', to = clamp(-w * (top ? 0.1 : 0.05), -0.9, 0.9);
       s.av += ((to - s.a) * (top ? 46 : 90) - s.av * (top ? 3.2 : 8)) * dt; s.a = clamp(s.a + s.av * dt, -1.1, 1.1);
       s.bv += (-s.b * (top ? 60 : 130) - s.bv * (top ? 4 : 10)) * dt; s.b = clamp(s.b + s.bv * dt, -0.7, 0.7);
       s.hv -= 9 * dt; s.h += s.hv * dt; if (s.h < 0) { s.h = 0; s.hv = s.hv < -0.5 ? -s.hv * 0.35 : 0; }
-      if (top && s.by && s.by.st === 'ride' && s.by.t > 0.6 && Math.abs(s.a) > 0.72 && G.state === 'play') { const k = Math.sign(s.a) * 2.2; letGo(s.by, Math.cos(PL.yaw) * k, 0.6, -Math.sin(PL.yaw) * k); climbT = Math.max(climbT, 1.2); }   // 휙 돌면 떨어져 나간다
+      if (top && s.by && s.by.st === 'ride' && s.by.cl >= 1 && s.by.t > 0.6 && Math.abs(s.a) > 0.72 && G.state === 'play') { const k = Math.sign(s.a) * 2.2; letGo(s.by, Math.cos(PL.yaw) * k, 0.6, -Math.sin(PL.yaw) * k); climbT = Math.max(climbT, 1.2); }   // 휙 돌면 떨어져 나간다
     }
     // 가끔은 힘이 빠져서 미끄러진다
-    if (G.state === 'play' && (slipT -= dt) <= 0) { slipT = rand(13, 22); const r = slots.filter((s) => s.kind === 'top' && s.by && s.by.st === 'ride' && s.by.t > 5); if (r.length) { const [x, z] = lateral(); letGo(pick(r).by, x * 0.6, 0, z * 0.6); climbT = 1.6; } }
+    if (G.state === 'play' && (slipT -= dt) <= 0) { slipT = rand(16, 28); const r = slots.filter((s) => s.kind === 'top' && s.by && s.by.st === 'ride' && s.by.cl >= 1 && s.by.t > 5); if (r.length) { const [x, z] = lateral(); letGo(pick(r).by, x * 0.6, 0, z * 0.6); climbT = 1.6; } }
     const fx = -Math.sin(PL.yaw), fz = -Math.cos(PL.yaw);
-    // 빈자리 채우기: 가까이 있는 사람부터 뛰어오른다. 물총에는 앞에 있는 사람만
+    // 빈자리 채우기: 앞에 있는 사람 중 가까운 사람부터 뛰어오른다
     if (climbT <= 0 && !(sulk > 0) && G.state === 'play' && !c.busy()) for (const s of slots) {
-      if (s.by || s.need > count() || (s.kind === 'gun' && !c.seat(s.k))) continue;
-      let best = null, bd = 2.9; for (const t of list) if (!t.slot && t.st === 'run' && t.cd <= 0 && !t.lie && Math.abs(t.y - PL.y) < 0.9 && (s.kind === 'top' || (t.x - PL.x) * fx + (t.z - PL.z) * fz > 0.6)) { const d = Math.hypot(t.x - PL.x, t.z - PL.z); if (d < bd) { bd = d; best = t; } }
+      if (s.by || s.need > count() || (s.kind === 'gun' ? !c.seat(s.k) : !c.arm())) continue;
+      let best = null, bd = 2.9; for (const t of list) if (!t.slot && t.st === 'run' && t.cd <= 0 && !t.lie && Math.abs(t.y - PL.y) < 0.9 && (t.x - PL.x) * fx + (t.z - PL.z) * fz > 0.6) { const d = Math.hypot(t.x - PL.x, t.z - PL.z); if (d < bd) { bd = d; best = t; } }
       if (best) { s.by = best; best.slot = s; best.st = 'leap'; best.t = 0; best.fx = best.x; best.fy = best.y; best.fz = best.z; best.ld = 0; climbT = 0.55; pip(4, c.panOf(best.x, best.z), 0.6); } break;
     }
     // 화면 아래에 막 들어오는 자리부터 부채꼴로 모인다
@@ -239,13 +250,16 @@ function room(c) {
     const n = list.length; let g = 0;
     for (let a = 0; a < n; a++) {
       const t = list[a]; t.t += dt; if (t.cd > 0) t.cd -= dt;
-      if (t.st === 'ride') continue;
+      if (t.st === 'ride') {
+        if (t.slot.kind !== 'top') continue;
+        if (t.cl < 1) {
+          const k0 = t.cl; t.cl = c.arm() ? Math.min(1, t.cl + (t.t < 0.22 ? 0.0001 : dt / CLIMB)) : 1; if (((k0 * 36 / PI) | 0) !== ((t.cl * 36 / PI) | 0)) pip(4, -0.4, 0.26);
+          if (t.cl >= 1) { t.t = -0.22; s2(t.slot); }
+        } else if (G.state === 'play' && (t.pkT -= dt) <= 0) { t.pkOn = !t.pkOn; t.said = false; t.pkT = t.pkOn ? rand(1.6, 2.3) : rand(4, 7.5); if (t.pkOn) { pip(4, 0, 0.5); sayT = Math.min(sayT, 0.25); } }
+        t.pk = approach(t.pk, t.pkOn ? 1 : 0, 9, dt); continue;
+      }
       if (t.st === 'leap') {
-        if (t.slot.kind === 'top') {   // 발밑을 지나 등 뒤로 간 다음, 등을 타고 올라가 위에서 고개를 내민다
-          const k = clamp(t.t / 0.42), x = lerp(t.fx, PL.x - fx * 0.4, k), z = lerp(t.fz, PL.z - fz * 0.4, k); t.x = x; t.z = z; t.y = approach(t.y, c.floorAt(x, z, t.y), 18, dt); t.spd = 3; t.phase += 51 * dt;
-          t.yaw = turn(t.yaw, Math.atan2(PL.x - fx * 0.5 - x, PL.z - fz * 0.5 - z), 16, dt); if (k >= 1) mount(t, t.slot); continue;
-        }
-        const v = seatView(t.slot.k, _v); if (!v) { unleap(t); continue; }   // 물총 위에 보이는 바로 그 자리로 폴짝
+        const v = t.slot.kind === 'top' ? armView(0, _v) : seatView(t.slot.k, _v); if (!v) { unleap(t); continue; }   // 물총 위에 보이는 바로 그 자리로 폴짝
         if (!t.ld) { toWorld(v, 1.5, _w); t.ld = c.losClear(PL.x, PL.eye, PL.z, _w.x, _w.y, _w.z) ? 1.5 : 0.7; }
         const k = clamp(t.t / 0.36), q = ease(k), m = seatScale() * Math.tan(camera.fov * PI / 360) * t.ld / (Math.tan(vmCamera.fov * PI / 360) * -v.z); toWorld(v, t.ld, _w);
         t.ls = lerp(1, m / t.s, q); t.x = lerp(t.fx, _w.x, q); t.z = lerp(t.fz, _w.z, q); t.y = lerp(t.fy, _w.y - (C.HIP_Y - 0.1) * m, q) + Math.sin(k * PI) * 0.22;
@@ -283,7 +297,7 @@ function room(c) {
     // 조그만 목소리
     if ((sayT -= dt) <= 0 && G.state === 'play') {
       sayT = rand(0.5, 1.1); const l = list.filter((t) => t.st === 'ride' || (t.st === 'run' && t.los && Math.hypot(t.x - PL.x, t.z - PL.z) < 4.5));
-      if (l.length) { const t = pick(l); let on = 0; for (const q of list) if (q.vo && !q.vo.stopped) on++; if (on < 2) t.vo = c.playVoice(t.voiceKey, { rate: t.vrate, gain: t.st === 'ride' ? 0.46 : 0.36, pan: t.st === 'ride' ? (t.slot.kind === 'top' ? 0 : t.slot.k ? -0.5 : 0.5) : c.panOf(t.x, t.z), sob: 0.02 }); }
+      if (l.length) { const e = slots[0].by, t = e && e.st === 'ride' && e.pkOn && !e.said ? (e.said = true, e) : pick(l); let on = 0; for (const q of list) if (q.vo && !q.vo.stopped) on++; if (on < 2) t.vo = c.playVoice(t.voiceKey, { rate: t.vrate, gain: t.st === 'ride' ? 0.46 : 0.36, pan: t.st === 'ride' ? (t.slot.kind === 'top' ? 0 : t.slot.k ? -0.5 : 0.5) : c.panOf(t.x, t.z), sob: 0.02 }); }
     }
   }
 
@@ -292,16 +306,22 @@ function room(c) {
     o.fill(0); const T = G.t, sd = t.seed, s = Math.sin(t.phase), k = Math.cos(t.phase); o[P.HY] = C.HIP_Y;
     if (t.st === 'ride') {
       const q = t.slot, wave = Math.sin(T * 9 + sd);
-      if (q.kind === 'top') {   // 거꾸로: 두 팔을 늘어뜨리고 허우적댄다
-        const beg = clamp(Math.sin(T * 0.9 + sd) * 2); o[P.LHX] = 0.12 + 0.06 * wave; o[P.RHX] = 0.12 - 0.06 * wave; o[P.LHZ] = 0.1; o[P.RHZ] = -0.1;
-        o[P.LSX] = lerp(-2.85 + 0.22 * wave, -1.75 + 0.3 * wave, beg); o[P.RSX] = lerp(-2.85 - 0.22 * wave, -1.75 - 0.3 * wave, beg); o[P.LSZ] = lerp(0.34, 0.16, beg); o[P.RSZ] = -o[P.LSZ]; o[P.HX] = 0.08 + 0.06 * Math.sin(T * 2.1 + sd); o[P.HZ] = 0.14 * Math.sin(T * 1.7 + sd) - q.a * 0.35; return;
+      if (q.kind === 'top' && t.cl < 1) {   // 두 팔 벌리고 뒤뚱뒤뚱, 나를 쳐다보면서 온다
+        if (t.cl < JUMP) { const j = clamp(t.cl * 40); o[P.LSX] = o[P.RSX] = lerp(-2.7, -1.2, j); o[P.LSZ] = lerp(0.3, 1.3, j); o[P.RSZ] = -o[P.LSZ]; o[P.LHX] = o[P.RHX] = -0.7 * j; o[P.LKX] = o[P.RKX] = 1.1 * j; o[P.HX] = -0.35; return; }
+        const g = Math.sin(t.cl * 36), h = Math.cos(t.cl * 36); o[P.HY] = C.HIP_Y - 0.03 * Math.abs(h); o[P.LHX] = -0.55 * g; o[P.RHX] = 0.55 * g; o[P.LKX] = 0.15 + 0.7 * Math.max(0, h); o[P.RKX] = 0.15 + 0.7 * Math.max(0, -h);
+        o[P.LSX] = o[P.RSX] = -0.35; o[P.LSZ] = 1.45 + 0.35 * g; o[P.RSZ] = -1.45 + 0.35 * g; o[P.HX] = -0.5; o[P.HZ] = -0.14 * g; return;
+      }
+      if (q.kind === 'top') {   // 내 머리 위에 걸터앉아 다리를 달랑거리다가, 고개를 숙여 두 다리 사이로 내 얼굴을 본다
+        const k = t.pk, sw = Math.sin(T * 5.4 + sd) * lerp(0.36, 0.24, k), b = q.b * 1.5; o[P.LHX] = o[P.RHX] = -1.28; o[P.LHZ] = lerp(0.36, 1.22, k); o[P.RHZ] = -o[P.LHZ]; o[P.LKX] = clamp(1.25 + sw + b, 0, 2.2); o[P.RKX] = clamp(1.25 - sw + b, 0, 2.2);
+        o[P.SX] = lerp(0.15, 2.86, k); o[P.SZ] = 0.07 * Math.sin(T * 1.8 + sd) * k; o[P.HX] = lerp(0, -0.12, k); o[P.HZ] = 0.17 * Math.sin(T * 2.3 + sd) * k;
+        o[P.LSX] = lerp(-0.4, -2.9 + 0.22 * wave, k); o[P.RSX] = lerp(-0.4, -2.9 - 0.22 * wave, k); o[P.LSZ] = lerp(0.2, 0.3, k); o[P.RSZ] = -o[P.LSZ]; return;
       }
       const up = clamp(Math.sin(T * 0.8 + sd * 2) * 3 + 1.2);   // 물통 위에 걸터앉아 손을 흔들다가, 쏠 때는 꽉 붙든다
       o[P.LHX] = o[P.RHX] = -1.0; o[P.LHZ] = 0.75; o[P.RHZ] = -0.75; o[P.LKX] = 1.1 + 0.25 * Math.sin(T * 7 + sd); o[P.RKX] = 1.1 - 0.25 * Math.sin(T * 7 + sd); o[P.SX] = 0.1 + q.b * 0.8; o[P.HX] = -0.12 + 0.08 * Math.sin(T * 3 + sd); o[P.HZ] = 0.16 * Math.sin(T * 2.3 + sd);
       const h = clamp(Math.abs(q.b) * 4 + q.h * 12), a = lerp(lerp(-0.7, -2.65, up), -2.9, h); o[P.LSX] = a + 0.3 * Math.sin(T * 11 + sd) * up; o[P.RSX] = a - 0.3 * Math.sin(T * 11 + sd) * up; o[P.LSZ] = lerp(0.35, 0.5, up); o[P.RSZ] = -o[P.LSZ]; return;
     }
     if (t.st === 'daze') { o[P.HW] = Math.sin(t.t * 14) * 0.6; o[P.LSX] = o[P.RSX] = -0.9; o[P.LEX] = o[P.REX] = -0.9; o[P.HX] = 0.25; return; }
-    if (t.st === 'air' || (t.st === 'leap' && t.slot.kind !== 'top')) { const a = t.st === 'leap' ? -2.7 : -1.6; o[P.LSX] = o[P.RSX] = a; o[P.LSZ] = t.st === 'leap' ? 0.3 : 1.2; o[P.RSZ] = -o[P.LSZ]; o[P.LHX] = o[P.RHX] = -0.9; o[P.LKX] = o[P.RKX] = 1.2; return; }
+    if (t.st === 'air' || t.st === 'leap') { const a = t.st === 'leap' ? -2.7 : -1.6; o[P.LSX] = o[P.RSX] = a; o[P.LSZ] = t.st === 'leap' ? 0.3 : 1.2; o[P.RSZ] = -o[P.LSZ]; o[P.LHX] = o[P.RHX] = -0.9; o[P.LKX] = o[P.RKX] = 1.2; return; }
     if (t.st === 'bomb') { o[P.LHX] = o[P.RHX] = -1.2; o[P.LHZ] = 0.8; o[P.RHZ] = -0.8; o[P.LKX] = o[P.RKX] = 1.3; o[P.LSX] = -2.8 + 0.3 * Math.sin(T * 24); o[P.RSX] = -2.8 - 0.3 * Math.sin(T * 24); o[P.LSZ] = 0.4; o[P.RSZ] = -0.4; o[P.HX] = -0.2; return; }
     if (sulk > 0) { o[P.HX] = 0.6; o[P.SX] = 0.22; o[P.LSX] = o[P.RSX] = -0.12; o[P.LSZ] = 0.06; o[P.RSZ] = -0.06; t.hop = 0; return; }   // 시무룩
     const g = clamp(t.spd / 1.6), beg = 1 - clamp(t.spd / 1.1), up = clamp((Math.atan2(PL.eye - t.y - 0.4, Math.hypot(PL.x - t.x, PL.z - t.z)) - 0.1), 0, 0.85);
@@ -317,15 +337,16 @@ function room(c) {
   let lensOn = 0;
   function rideMatrix(t, s, out) {
     const hh = Math.tan(vmCamera.fov * PI / 360), as = vmCamera.aspect, tall = clamp((as - 0.55) / 0.9), e = clamp(t.t / 0.42), pop = 1 + Math.sin(e * PI) * 0.12;
-    if (s.kind === 'top' && lensOn) {   // 조준경: 동그라미 위쪽에서 번갈아 고개를 내민다
-      const H = hh * 0.5, R = H * lensOn, sc = Math.min(R, H) * 0.44, x = [0.12, -0.6, 0.62][s.k] * Math.min(R, H * as), y = Math.min(H, Math.sqrt(R * R - x * x)), peek = s.k === 2 && tall < 0.4 ? 0 : clamp(Math.sin(G.t * 0.62 + s.k * 2.2) * 2.4 + 0.7), hid = 1.7 - [1.2, 1.0, 1.05][s.k] * peek * (1 + 2.2 * Math.pow(e - 1, 3) + 1.2 * Math.pow(e - 1, 2));
-      _q.setFromEuler(_e.set(s.b * 0.6, 0, PI + s.a - x / R * 0.35 + 0.07 * Math.sin(G.t * 1.9 + t.seed), 'XYZ')); out.compose(_v.set(x, y, -0.5), _q, _w.setScalar(sc)).multiply(_m2.makeTranslation(0, -hid, 0)); return;
+    if (s.kind === 'top' && t.cl < 1) {   // 물총에서 손목으로 내려와 소매 위를 걸어온다
+      if (!armView(t.cl, _pos)) { out.copy(_zero); return; }
+      const w = clamp((t.cl - JUMP) / 0.12); _q.setFromEuler(_e.set(0, lerp(0, -0.42, w), 0.1 * Math.sin(t.cl * 36) * w, 'YXZ')); out.compose(_pos, _q, _w.setScalar(seatScale() * 1.15)); return;
     }
-    if (s.kind === 'top') {
-      const z = -0.5, H = hh * 0.5, sc = H * lerp(0.34, 0.5, tall), vis = [0.46, 0.58, 0.52][s.k] * lerp(1, 1.12, tall), back = 1 + 2.2 * Math.pow(e - 1, 3) + 1.2 * Math.pow(e - 1, 2);   // vis: 화면 반높이에 견준 길이
-      const u = lerp([0.02, -0.63, 0.65][s.k], [0.16, -0.3, 0.52][s.k], tall), hid = 1.66 - (vis * H / sc) * back, bob = Math.sin(PL.bob * 2) * 0.012 * PL.bobAmt;
-      _q.setFromEuler(_e.set(s.b * 0.5, 0, PI + s.a + Math.sin(PL.bob) * 0.05 * PL.bobAmt + 0.05 * Math.sin(G.t * 1.9 + t.seed), 'XYZ')); _q2.setFromEuler(_e.set(0, u * 0.35, 0));
-      _v.set(u * hh * as * 0.5, H + bob * H, z); out.compose(_v, _q, _w.setScalar(sc)).multiply(_m2.makeRotationFromQuaternion(_q2)).multiply(_m2.makeTranslation(0, -hid, 0)); return;
+    if (s.kind === 'top') {   // 화면 위쪽 모서리가 내 이마: 엉덩이는 화면 밖, 두 다리만 내려온다
+      const H = hh * 0.5, f = clamp(t.t / 0.36), back = 1 + 2.2 * Math.pow(f - 1, 3) + 1.2 * Math.pow(f - 1, 2); let sc = H * lerp(0.42, 0.6, tall), x = lerp(0, -0.2, tall) * H * as, y = H;   // 넓은 화면에서는 가운데 길 안내 화살표를 비켜 앉는다
+      if (lensOn) { const R = H * lensOn; sc = Math.min(R, H) * 0.5; x = 0.08 * Math.min(R, H * as); y = Math.min(H, Math.sqrt(R * R - x * x)); } else y += Math.sin(PL.bob * 2) * 0.012 * PL.bobAmt * H;
+      if (t.t < 0) { out.copy(_zero); return; }
+      _q.setFromEuler(_e.set(0, 0, s.a * 0.9 + Math.sin(PL.bob) * 0.05 * PL.bobAmt, 'XYZ')); _q2.setFromEuler(_e.set(0, PI, 0));   // 나와 같은 쪽을 보고 앉는다
+      out.compose(_v.set(x, y + ((1 - back) * 0.6 + s.h * 0.5 + 0.06) * sc, -0.5), _q.multiply(_q2), _w.setScalar(sc)).multiply(_m2.makeTranslation(0, -C.HIP_Y, 0)); return;
     }
     const q = c.seat(s.k); if (!q) { out.copy(_zero); return; }
     const sc = seatScale() * (q.s || 1) * pop; if (!s.seat) s.seat = V3().set(q.x, q.y, q.z); s.seat.y = approach(s.seat.y, q.y, 22, dtNow); s.seat.x = q.x; s.seat.z = q.z;
@@ -335,7 +356,7 @@ function room(c) {
   let dtNow = 0.016;
   function draw(dt) {
     if (!list.length) return; dtNow = dt; let ride = false;
-    const lens = c.lens ? c.lens() : 0; if (!!lens !== !!lensOn) for (const q of slots) if (q.kind === 'top' && q.by) q.by.t = Math.min(q.by.t, 0); lensOn = lens;
+    const lens = c.lens ? c.lens() : 0; if (!!lens !== !!lensOn) for (const q of slots) if (q.kind === 'top' && q.by && q.by.st === 'ride') { q.by.cl = 1; q.by.t = Math.min(q.by.t, 0); q.by.pkOn = false; q.by.pk = 0; q.by.pkT = Math.max(q.by.pkT, 1.2); } lensOn = lens;
     for (const t of list) {
       if (t.lie && (t.st === 'run' || t.st === 'daze')) liePose(t, t.tgt); else poseOf(t, t.tgt);
       for (let i = 0; i < NPOSE; i++) t.pose[i] = approach(t.pose[i], t.tgt[i], 22, dt);
@@ -343,7 +364,7 @@ function room(c) {
       if (t.st === 'ride') {
         ride = true; CR.root.scale.setScalar(1); t.pose[P.LIFT] = t.pose[P.RP] = t.pose[P.RR] = 0; applyRig(CR, t.pose, 0, 0, 0, 0); rideMatrix(t, t.slot, _m);
         for (const q of V.parts) q.m.setMatrixAt(t.v, q.name === 'lamb' && !t.lamb ? _zero : _m2.multiplyMatrices(_m, CR[q.node].matrixWorld));
-        t.slot.p.set(0, C.HEAD_UP, 0).applyMatrix4(CR.neck.matrixWorld).applyMatrix4(_m); face(t, t.vo && !t.vo.stopped && Math.sin(G.t * 24 + t.seed) > -0.2 ? 1 : 2); continue;
+        t.slot.p.set(0, C.HEAD_UP, 0).applyMatrix4(CR.neck.matrixWorld).applyMatrix4(_m); face(t, t.vo && !t.vo.stopped && Math.sin(G.t * 24 + t.seed) > -0.2 ? 1 : t.cl < 1 ? 0 : 2); continue;
       }
       CR.root.scale.setScalar(t.s * t.ls); t.pose[P.LIFT] = t.hop; if (t.st === 'air') t.pose[P.RP] = t.tum; else if (!t.lie) t.pose[P.RP] = 0; if (t.st !== 'run') t.hop = 0;
       const l = t.lie && t.st !== 'air' ? 0.7 * t.s : 0; applyRig(CR, t.pose, t.x + Math.sin(t.yaw) * l, t.y, t.z + Math.cos(t.yaw) * l, t.yaw);

@@ -3034,7 +3034,8 @@ const TN = TNS ? FHTiny.room({
   floorAt: stepAt, collide: collideCircle, face: setFace, busy: () => WEP.switchT > 0 || WEP.stabT > 0 || PL.clingers.length > 0 || SC.z > 0,
   drop: (x, y, z, vx, vy, vz, r) => NPT.add(0, x, y, z, vx, vy, vz, r, 0x62bff5), puddle: (x, y, z, s) => { if (!downhill(x, z)) NDEC.add(x, stepAt(x, z, y), z, 0, 1, 0, s, 3, { grow: 0.7 }); },
   lens: () => scoped() ? scopeR() / VH * 2 : 0,
-  seat: (k) => scoped() ? null : WEP.cur === 'pistol' ? (k === 2 ? { g: VM.arms[1].g, x: 0.024, y: -0.11, z: 0.135, yaw: 0.5, s: 1.05 } : { g: VM.arms[k].g, x: 0, y: k === 0 && VM.knife.visible ? 0.03 : 0.112, z: k === 0 && VM.knife.visible ? 0.01 : -0.028, yaw: k ? 0.3 : -0.3 })
+  arm: () => scoped() ? null : WEP.cur === 'pistol' ? { g: VM.arms[1].g, o: [-0.004, -0.112, 0.05], d: [-0.3, -0.62, 0.72], s: [0, 0.112, -0.028] } : { g: VM.rifle.g, o: [-0.022, -0.092, -0.3], d: [-0.42, -0.55, 0.72], s: [0, 0.036, -0.32] },
+  seat: (k) => scoped() ? null : WEP.cur === 'pistol' ? (k > 1 ? { g: VM.arms[3 - k].g, x: k === 2 ? 0.024 : -0.024, y: -0.11, z: 0.135, yaw: k === 2 ? 0.5 : -0.5, s: 1.05 } : { g: VM.arms[k].g, x: 0, y: k === 0 && VM.knife.visible ? 0.03 : 0.112, z: k === 0 && VM.knife.visible ? 0.01 : -0.028, yaw: k ? 0.3 : -0.3 })
     : [{ g: VM.rifle.g, x: 0, y: 0.036, z: -0.5, yaw: -0.4, s: 1.1 }, { g: VM.rifle.g, x: 0, y: 0.128, z: -0.06, yaw: -0.4, s: 1.05 }, null][k],
 }) : null;
 const TNP = TN ? FHTiny.plaza({ C, CR, P, NPOSE, PART_DEFS, applyRig, GX: PZA.guestX, PL, panOf, pip: TN.pip, now: () => G.t, drop: (x, y, z, vx, vy, vz) => FPT.add(0, x, y, z, vx, vy, vz, rand(0.03, 0.07), 0x62bff5), puddle: (x, z, s) => FDEC.add(x, 0, z, 0, 1, 0, s, 3, { grow: 0.8 }) }) : null;
@@ -4793,7 +4794,7 @@ function render() {
     if (G.state !== 'watch' && SC.k < 0.98 && SC.lean < 0.985) { renderer.clearDepth(); renderer.render(PZA.roof, camera); }
   }
   if (G.state !== 'watch' && !scoped()) { renderer.clearDepth(); renderer.render(vmScene, vmCamera); }
-  else if (TN && G.state !== 'watch') { renderer.clearDepth(); VM.root.visible = false; renderer.render(vmScene, vmCamera); VM.root.visible = true; }   // 조준경 안에도 거꾸로 고개를 내민다
+  else if (TN && G.state !== 'watch') { renderer.clearDepth(); VM.root.visible = false; renderer.render(vmScene, vmCamera); VM.root.visible = true; }   // 조준경 앞에 걸터앉은 사람의 다리와 얼굴
   overTickDraw();
 }
 let lastT = performance.now();
