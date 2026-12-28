@@ -5157,7 +5157,12 @@ function tinyMake(x, z, yaw, from, voiceKey) {
   const t = { i, x, z, y: 0, vx: 0, vz: 0, vy: 0, yaw, st: 'daze', t: 0, phase: rand(0, TAU), seed: rand(0, 100), ang: rand(0, TAU), spd: 0, hop: 0, tum: 0, slot: null, cd: 0, pose: new Float32Array(NPOSE), tgt: new Float32Array(NPOSE), f: -1, voiceKey: voiceKey || pick(F_KEYS), vrate: rand(1.8, 2.15), bubble: null, vo: null, hx: x, hy: 0.4, hz: z, fx: 0, fy: 0, fz: 0, seedN: 0 };
   tinyFace(t, 0); TN.list.push(t); return t;
 }
-function tinyBorn(p) { const t = tinyMake(p.x, p.z, p.yaw, p.i, p.voiceKey); if (t) { t.pose.set(p.pose); t.pose[P.RP] = t.pose[P.RR] = t.pose[P.LIFT] = 0; if (p.shr.quiet) t.st = 'run'; } }
+function tinyBorn(p) { const t = tinyMake(p.x, p.z, p.yaw, p.i, p.voiceKey); if (t) { t.bd = BD.on; t.pose.set(p.pose); t.pose[P.RP] = t.pose[P.RR] = t.pose[P.LIFT] = 0; if (p.shr.quiet) t.st = 'run'; } return t; }
+function tinyCrew(n) {
+  const put = (x, z) => { const t = tinyMake(x, z, Math.atan2(ME.x - x, ME.z - z)); if (!t) return null; const c = {}; for (const k in CROWD_COLORS) c[k] = pick(CROWD_COLORS[k]); for (const part of TN.set.parts) part.m.setColorAt(t.i, _col.set(c[part.kind] || '#ffffff')); t.st = 'run'; return t; };
+  for (const s of TN.slots) if (s.need <= G.kills) { const t = put(ME.x, ME.z); if (!t) return; s.by = t; t.slot = s; t.st = 'ride'; tinyFace(t, 5); }
+  for (let i = 0; i < n; i++) { const a = i * 2.4, d = 0.5 + 0.17 * Math.sqrt(i + 1), t = put(ME.x + Math.sin(a) * d, ME.z + Math.cos(a) * d); if (!t) return; if (HOUSE.on) houseCollide(t, 0.12); }
+}
 function tinySim(dt) {
   if (!TN.list.length) return;
   const mv = Math.hypot(ME.vx, ME.vz);
@@ -5231,7 +5236,7 @@ function tinyPose(t, o) {
   }
   if (t.st === 'daze') { o[P.HW] = Math.sin(t.t * 14) * 0.6; o[P.LSX] = o[P.RSX] = -0.9; o[P.LEX] = o[P.REX] = -0.9; o[P.HX] = 0.25; return; }
   if (t.st === 'air') { o[P.LSX] = o[P.RSX] = -1.6; o[P.LSZ] = 1.2; o[P.RSZ] = -1.2; o[P.LHX] = o[P.RHX] = -0.9; o[P.LKX] = o[P.RKX] = 1.2; return; }
-  if (TN.sulk > 0) { o[P.HX] = 0.6; o[P.SX] = 0.22; o[P.LSX] = o[P.RSX] = -0.12; o[P.LSZ] = 0.06; o[P.RSZ] = -0.06; t.hop = 0; return; }   // 시무룩
+  if (TN.sulk > 0 || t.bd) { o[P.HX] = 0.6; o[P.SX] = 0.22; o[P.LSX] = o[P.RSX] = -0.12; o[P.LSZ] = 0.06; o[P.RSZ] = -0.06; t.hop = 0; return; }   // 시무룩
   const g = clamp(t.spd / 1.6, 0, 1), s = Math.sin(t.phase), c = Math.cos(t.phase), beg = 1 - clamp(t.spd / 1.1, 0, 1), hop = Math.max(0, Math.sin(T * 9 + sd));
   o[P.HY] = C.HIP_Y - Math.abs(c) * 0.05 * g; o[P.SX] = 0.3 * g - 0.12 * beg; o[P.LHX] = -s * 1.0 * g; o[P.RHX] = s * 1.0 * g; o[P.LKX] = Math.max(0, c) * 1.3 * g + 0.05; o[P.RKX] = Math.max(0, -c) * 1.3 * g + 0.05;
   o[P.LSX] = lerp(-1.7 + s * 0.3, -2.75 + Math.sin(T * 13 + sd) * 0.25, beg); o[P.RSX] = lerp(-1.7 - s * 0.3, -2.75 - Math.sin(T * 13 + sd) * 0.25, beg); o[P.LSZ] = lerp(0.12, 0.3, beg); o[P.RSZ] = -o[P.LSZ];
@@ -5250,9 +5255,9 @@ function tinySlotMatrix(s, out) {   // 매달린 자리의 자리·방향 (크�
   return out.compose(_tv, _tq, _t1);
 }
 function tinyAnimate(dt) {
-  const set = TN.set, show = !BD.on; for (const part of set.parts) part.m.visible = part.o.visible = show;
-  if (!TN.list.length || !show) return;
+  const set = TN.set; if (!TN.list.length) return;
   for (const t of TN.list) {
+    if (!BD.on) t.bd = false; else if (!t.bd) { for (const part of set.parts) part.m.setMatrixAt(t.i, _zeroM); continue; }   // 생일파티 동안에는 거기서 쪼그라든 사람만
     tinyPose(t, t.tgt); for (let i = 0; i < NPOSE; i++) t.pose[i] = approach(t.pose[i], t.tgt[i], 22, dt);
     const S = TN.S, pop = t.st === 'climb' ? 1 + 0.12 * Math.sin(clamp(t.t / 0.42, 0, 1) * Math.PI) : 1; CR.root.scale.setScalar(S * pop); CR.neck.scale.setScalar(TN.HS);
     if (t.slot) {
@@ -9055,7 +9060,8 @@ function bdayHideUnder() {
     const p = live[a];
     if (p.state !== 'dying' || !inside(p.x, p.z)) continue;
     p.dieT = Math.max(p.dieT, p.fallT + 0.95); p.poolPending = -1;
-    animatePerson(p, 1); addCorpse(p.i); freeAlive(p.i); persons[p.i] = null; live.splice(a, 1);
+    if (p.shr) { const t = tinyBorn(p); if (t) t.bd = false; } else { animatePerson(p, 1); addCorpse(p.i); }
+    freeAlive(p.i); persons[p.i] = null; live.splice(a, 1);
   }
   BD.hidDead = new Map();
   for (let d = 0; d < deadUsed; d++) {
@@ -9295,6 +9301,7 @@ function bdayKill(p) {
   setFace(p, 3);
   if (p.env) { envFree(p.env); p.env = null; }
   if (p.bdScr) bdayThrow(p);
+  if (TN) tinyHit(p, 'bday', true);
   G.kills++; BD.killedNow++;
 }
 function poseBdayFall(p, t, o) {
@@ -9381,7 +9388,7 @@ function bdaySim(dt) {
   if (pt >= BDT.kneel) for (const p of BD.fountain) if (p.state === 'bday') bdayFountain(p, dt);
   if (BD.colAt >= 0) {
     const c0 = pt0 - BD.colAt, c = pt - BD.colAt, cat = (x) => c0 < x && c >= x;
-    if (cat(0.42) && ok()) sfxBdThuds(14, 0.4);
+    if (cat(0.42) && ok() && !TN) sfxBdThuds(14, 0.4);
     if (cat(0.62)) bdayPools();
     if (cat(0.85)) { BD.blowTo = 1; CAM.zoomTo = 0.72; }
     if (cat(1.02)) bdayBlow();
@@ -9925,7 +9932,7 @@ const roomAsked = new Set();
 function roomPreload(s) {
   if (roomAsked.has(s.key)) return;
   roomAsked.add(s.key);
-  for (const url of ['./' + s.key + '.html' + location.search, ...ROOM_FILES[s.key], ...ROOM_SHARED]) fileAhead(url);
+  for (const url of ['./' + s.key + '.html' + location.search, ...ROOM_FILES[s.key], ...ROOM_SHARED, ...(TN ? ['./tiny-room.js?v=1'] : [])]) fileAhead(url);
 }
 function fileAhead(url, tries = 0) {
   const again = () => { if (tries < 4) setTimeout(() => fileAhead(url, tries + 1), 2000 * 2 ** tries); };
@@ -10094,6 +10101,7 @@ function setupReturn(L) {
   if (m.streetPal && hasPair()) joinStreet(m.streetPal);
   GUARD.bear = Math.PI;
   placeWaitingCrowd(18 + 4 * saved.length);
+  if (TN) tinyCrew(Math.min(48, Math.round(G.kills * 0.5)));
   // 들어가기 전 바닥에 남아 있던 무기는 문 앞에 다시 놓임
   const lk = Array.isArray(m.loot) ? m.loot.filter((k) => k === 'sg' || k === 'tube' || k === 'bat').slice(0, 6) : [];
   lk.forEach((kind, i) => lootPlace(kind, ME.x + (i % 2 ? -1 : 1) * rand(0.7, 1.5), ME.z + rand(1.7, 2.5)));

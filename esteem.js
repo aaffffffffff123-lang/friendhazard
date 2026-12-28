@@ -297,6 +297,7 @@ function sfxTink(v = 1, pan = 0) {
   if (!BAKING && tinkBudget > 3 || !sfxGate(0, 0.17)) return;
   tinkBudget++;
   if (bank('tink', v, pan * 0.5, 0.1)) return;
+  if (TNS) { TNS.wet('drop', outChain(0.3 * v, pan * 0.5, 0.1)); return; }
   const t = ac.currentTime, r = rand(0.88, 1.12);
   const out = outChain(0.14 * v, pan * 0.5, 0.1);
   for (const [f, d, a] of [[3150, 0.16, 1], [6820, 0.07, 0.5]]) {
@@ -308,6 +309,7 @@ function sfxTink(v = 1, pan = 0) {
 function sfxWallHit(v = 1, pan = 0) {
   if (!sfxGate(0, 0.12)) return;
   if (bank('wall', v, pan * 0.5, 0.25)) return;
+  if (TNS) { TNS.wet('wall', outChain(0.45 * v, pan * 0.5, 0.25)); return; }
   const t = ac.currentTime + 0.01;
   const out = outChain(0.4 * v, pan * 0.5, 0.25);
   const n = noiseN(rand(0.8, 1.1)); const bp = filt('bandpass', rand(900, 1400), 1.2); const g = gainN(0);
@@ -333,6 +335,7 @@ function sfxAmmo() {
 function sfxFlesh(v = 1, pan = 0, lp = 0) {
   if (!sfxGate(1, 0.14)) return;
   if (bank('flesh', v, pan * 0.5, 0.2, lp)) return;
+  if (TNS) { TNS.wet('hit', outChain(0.95 * v, pan * 0.5, 0.2, lp)); return; }
   const t = ac.currentTime + 0.004;
   const out = outChain(0.85 * v, pan * 0.5, 0.2, lp);
   const n = noiseN(rand(0.7, 0.9)); const l = filt('lowpass', 1100, 1.4); const g = gainN(0);
@@ -345,6 +348,7 @@ function sfxFlesh(v = 1, pan = 0, lp = 0) {
 function sfxHead(pan = 0) {
   if (!sfxGate(2, 0.2)) return;
   if (bank('head', 1, pan * 0.5, 0.3)) return;
+  if (TNS) { TNS.wet('hit', outChain(0.6, pan * 0.5, 0.3)); return; }
   const t = ac.currentTime + 0.006;
   const out = outChain(0.9, pan * 0.5, 0.3);
   // 껍질이 깨지는 '빡' + 젖은 터짐
@@ -366,6 +370,7 @@ function sfxHitTick(kill) {
 function sfxSplat(v = 1, pan = 0) {
   if (!sfxGate(0, 0.1)) return;
   if (bank('splat', v, pan * 0.5, 0)) return;
+  if (TNS) { TNS.wet('drop', outChain(0.6 * v, pan * 0.5, 0.05)); return; }
   const t = ac.currentTime;
   const out = outChain(0.42 * v, pan * 0.5, 0.05);
   for (let i = 0; i < 2; i++) {
@@ -387,6 +392,7 @@ function sfxFall(v = 1, pan = 0, lp = 0) {
 function sfxStab(pan = 0, v = 1) {
   if (!sfxGate(2, 0.2)) return;
   if (bank('stab', v, pan * 0.4, 0.2)) return;
+  if (TNS) { TNS.wet('poke', outChain(0.9 * v, pan * 0.4, 0.2)); return; }
   const t = ac.currentTime;
   const out = outChain(0.95 * v, pan * 0.4, 0.2);
   const n = noiseN(); const bp = filt('bandpass', 900, 2.4); bp.frequency.setValueAtTime(900, t); bp.frequency.exponentialRampToValueAtTime(4200, t + 0.07);
@@ -742,6 +748,7 @@ function playCue(name, make) {
 }
 
 // ── 효과음 은행: 자주 겹치는 소리는 들어올 때 미리 녹음해 둔다 [길이, 가짓수, 합성] ──
+const TNS = MILD && window.FHTiny ? FHTiny.sounds({ ac: () => ac, outChain, noiseN, filt, gainN, oscN, envAD }) : null;   // 한국판: 살·머리·칼 소리 대신 물소리
 const BANK = makeSfxBank({
   pistol: [0.36, 6, () => sfxPistol(0)], rifle: [1.05, 3, () => sfxRifle()], bolt: [0.36, 2, () => sfxBolt()],
   flesh: [0.16, 5, () => sfxFlesh(1)], head: [0.24, 3, () => sfxHead(0)], tick: [0.12, 1, () => sfxHitTick(false)], tickKill: [0.12, 1, () => sfxHitTick(true)],
@@ -751,6 +758,7 @@ const BANK = makeSfxBank({
   grab: [0.2, 3, () => sfxGrab(0, 1)], stab: [0.28, 3, () => sfxStab(0, 1)], swing: [0.28, 2, () => sfxSwing(1)], heart: [0.4, 1, () => sfxHeart(1)],
   bang: [0.5, 3, () => sfxDoorBang(0, 1)],
   magout: [0.16, 1, () => sfxMagOut()], magin: [0.14, 1, () => sfxMagIn()], slide: [0.2, 1, () => sfxSlide()], switch: [0.26, 1, () => sfxSwitch()],
+  ...(TNS ? TNS.bank : {}),
 }, bakeSwap);
 // 녹음하는 동안만 소리 엔진을 녹음용으로 바꿔 끼운다
 function bakeSwap(off, make) {
@@ -864,7 +872,6 @@ function drawCrowdDeadEyes(g, cx, ey, ex) {
   const ink = '#2a1d26';
   for (const sx of [-1, 1]) {
     const x = cx + sx * ex, inner = x - sx * 20, outer = x + sx * 20;
-    if (MILD) { g.lineCap = 'round'; g.lineJoin = 'round'; g.strokeStyle = ink; g.lineWidth = 7; g.beginPath(); g.moveTo(x + sx * 15, ey - 12); g.lineTo(x - sx * 13, ey); g.lineTo(x + sx * 15, ey + 12); g.stroke(); continue; }
     g.save();
     g.beginPath(); g.moveTo(inner, ey - 3);
     g.quadraticCurveTo(x, ey + 1, outer, ey + 8);
@@ -908,6 +915,7 @@ function drawCrowdFace(g, ox, oy, st) {
     g.strokeStyle = ink; g.lineWidth = 8;
     for (const sx of [-1, 1]) {
       const x = cx + sx * ex;
+      if (MILD) { g.beginPath(); g.moveTo(x + sx * 15, ey - 12); g.lineTo(x - sx * 13, ey); g.lineTo(x + sx * 15, ey + 12); g.stroke(); continue; }
       g.beginPath(); g.moveTo(x - 13, ey - 13); g.lineTo(x + 13, ey + 13); g.moveTo(x + 13, ey - 13); g.lineTo(x - 13, ey + 13); g.stroke();
     }
   } else if (st === 2) {
@@ -1001,6 +1009,7 @@ function makeDecalAtlas() {
     g.fillStyle = alt('rgba(255, 120, 130, 0.45)', 'rgba(255, 255, 255, 0.6)'); g.beginPath(); g.ellipse(-30, -34, 26, 11, -0.6, 0, TAU); g.fill();
   });
   cell(4, () => {
+    if (MILD) { blob(0, 0, 46, mid); blob(-10, -12, 16, hi); for (let i = 0; i < 14; i++) { const a = rand(0, TAU), d = rand(58, 112); blob(Math.cos(a) * d, Math.sin(a) * d, rand(4, 13), i % 2 ? dark : mid); } return; }   // 총알 자국 대신 물 튄 자국
     const gr = g.createRadialGradient(0, 0, 4, 0, 0, 60); gr.addColorStop(0, 'rgba(60, 40, 20, 0.6)'); gr.addColorStop(1, 'rgba(60, 40, 20, 0)');
     g.fillStyle = gr; g.beginPath(); g.arc(0, 0, 60, 0, TAU); g.fill();
     g.fillStyle = 'rgba(255, 240, 200, 0.55)'; g.beginPath(); g.arc(0, 0, 26, 0, TAU); g.fill();
@@ -1783,6 +1792,7 @@ function deadSync() {
   setSetCount(CD, n);
 }
 function clearCrowd() {
+  if (TN) TN.clear();
   for (const p of live) if (p.vo) p.vo.stop(0.05);
   for (const set of [CA, CD]) {
     for (const part of set.parts) { for (let i = 0; i < set.max; i++) part.m.setMatrixAt(i, _zeroM); part.m.instanceMatrix.needsUpdate = true; }
@@ -1957,6 +1967,7 @@ function poseLieDead(p, t, o) {
   o[P.LIFT] = 0.02 + 0.05 * Math.sin(k * Math.PI);
 }
 function computePose(p, t, o) {
+  if (TN && p.state === 'dying') { if (p.kind === 2) poseLie(p, t, o); TN.pose(p, t, o); return; }
   if (p.kind === 2) {
     if (p.state === 'cling') poseLieCling(p, t, o);
     else if (p.state === 'dying') poseLieDead(p, t, o);
@@ -1982,9 +1993,10 @@ function computePose(p, t, o) {
 }
 const DIRECT = [P.RP, P.RR, P.LIFT];
 function writeCrowdInstance(p) {
+  const L7 = TN ? 0.7 * TN.scale(p) : 0.7;
   // 누운 사람은 p.x/z가 몸 한가운데: 리그 뿌리(발)는 머리 반대쪽으로 0.7m
   // 계단에서 굴러 내려가는 사람은 몸 한가운데를 축으로 구른다
-  if (p.kind === 2) { p.pose[P.RP] += p.tilt || 0; applyRig(CR, p.pose, p.x + Math.sin(p.yaw) * 0.7, (p.fy === undefined ? p.y : p.fy) + 0.05 * (p.hop || 0), p.z + Math.cos(p.yaw) * 0.7, p.yaw); p.pose[P.RP] -= p.tilt || 0; }
+  if (p.kind === 2) { p.pose[P.RP] += p.tilt || 0; applyRig(CR, p.pose, p.x + Math.sin(p.yaw) * L7, (p.fy === undefined ? p.y : p.fy) + 0.05 * (p.hop || 0), p.z + Math.cos(p.yaw) * L7, p.yaw); p.pose[P.RP] -= p.tilt || 0; }
   else if (p.tum && p.state === 'dying') { const a = p.pose[P.RP], h = 0.6; applyRig(CR, p.pose, p.x - h * Math.sin(a) * Math.sin(p.yaw), p.y + p.tum.h - h * Math.cos(a), p.z - h * Math.sin(a) * Math.cos(p.yaw), p.yaw); }
   else applyRig(CR, p.pose, p.x, p.y, p.z, p.yaw);
   if (p.state === 'dying' && AREA === 'stairs' && p.drape > 0) {
@@ -2708,7 +2720,7 @@ const reachT = () => { if (scoped() || SC.lean > 0.6) return 160; rayWalls(_ro.x
 function wallMark(v = 1) {
   if (!RAY.hit) return;
   const t = RAY.t, hx = _ro.x + _rd.x * t, hy = _ro.y + _rd.y * t, hz = _ro.z + _rd.z * t, fl = RAY.surf === 'floor';
-  NDEC.add(hx, fl ? stepAt(hx, hz, hy) : hy, hz, fl ? 0 : RAY.nx, fl ? 1 : RAY.ny, fl ? 0 : RAY.nz, rand(0.07, 0.1) * v, 4);
+  NDEC.add(hx, fl ? stepAt(hx, hz, hy) : hy, hz, fl ? 0 : RAY.nx, fl ? 1 : RAY.ny, fl ? 0 : RAY.nz, rand(0.07, 0.1) * v * (MILD ? 2.4 : 1), 4);
   dust(hx, hy, hz, RAY.nx, RAY.ny, RAY.nz, fl ? 0x9c917c : 0xe8ddc4);
   if (Math.random() < 0.6 || v > 1) sfxWallHit(clamp(1.2 - t * 0.05, 0.3, 1) * v, panOf(hx, hz));
 }
@@ -2716,6 +2728,7 @@ function shootPistol(h) {
   applyCamera(0); // 직전 렌더 뒤에 들어온 조준 입력도 이번 발에 반영한다.
   const arm = VM.arms[h];
   arm.rec = 1; arm.flashT = 0.055; arm.slideT = 0.09;
+  if (TN) TN.kick();
   arm.flash.material.rotation = rand(0, TAU); const fs = rand(0.085, 0.12); arm.flash.scale.set(fs, fs, 1);
   sfxPistol(h ? -0.25 : 0.25);
   PL.kick += 0.026; PL.kickYaw += rand(-0.006, 0.006);
@@ -2723,7 +2736,7 @@ function shootPistol(h) {
   aimRay((0.006 + WEP.bloom + (moving ? 0.012 : 0)) * (TAP.on ? 0.4 : 1));
   WEP.bloom = Math.min(0.05, WEP.bloom + 0.014);
   const wt = reachT(); rayPeople(_ro, _rd, wt);
-  if (HIT.p) {
+  if (TN && TN.shot(_ro, _rd, HIT.p ? HIT.t : wt, 1.1, IS_TOUCH ? 0.05 : 0)) { /* 조그만 사람이 맞고 튄다 */ } else if (HIT.p) {
     const p = HIT.p, t = HIT.t, hx = _ro.x + _rd.x * t, hy = _ro.y + _rd.y * t, hz = _ro.z + _rd.z * t;
     if (p.far) farHit(p, HIT.part, hx, hy, hz, _rd.x, _rd.z, 0.8, HIT.part === 'head' ? 100 : 50);
     else hurtPerson(p, HIT.part === 'head' ? 100 : HIT.part === 'body' ? 50 : 34, HIT.part, _rd.x, _rd.z, hx, hy, hz, 1.1, 'pistol');
@@ -2739,6 +2752,7 @@ function shootRifle() {
   applyCamera(0);
   const s = VM.rifle, sc = scoped();
   s.rec = 1; s.flashT = 0.07; s.boltT = BOLT; s.flash.material.rotation = rand(0, TAU);
+  if (TN) TN.kick(2);
   sfxRifle(); sfxBolt(0.17);
   if (!sc) { PL.kick += 0.075; PL.shake = Math.max(PL.shake, 0.6); }
   SC.recT = 0; SC.side = Math.random() < 0.5 ? -1 : 1;
@@ -2764,6 +2778,7 @@ function shootRifle() {
     if (first) n += farBlast(bx, bz, BLAST, line.map((q) => q[1]));
     n += farBlast(gx, gz, 0.62, []);
     farImpact(gx, gz, !!first);
+    if (TNP) TNP.burst(gx, gz, 1.1);
     tracer(at);
   } else if (!first) wallMark(1.8);
   if (n) multiKill(n);
@@ -2895,6 +2910,7 @@ function bloodBurst(x, y, z, dx, dz, n, power = 1) {
   for (let k = 0; k < n; k++) { const sp = rand(1.0, 4.2) * power; NPT.add(0, x + rand(-0.04, 0.04), y + rand(-0.06, 0.06), z + rand(-0.04, 0.04), dx * sp + rand(-1.2, 1.2), rand(0.4, 3.2) * power, dz * sp + rand(-1.2, 1.2), rand(0.016, 0.045), alt(0xc8001d, 0x62bff5)); }
 }
 function dust(x, y, z, nx, ny, nz, color) {
+  if (MILD) color = 0x9adcfd;
   for (let k = 0; k < 6; k++) NPT.add(1, x, y, z, nx * rand(0.6, 2) + rand(-0.6, 0.6), ny * rand(0.6, 2) + rand(-0.3, 1.2), nz * rand(0.6, 2) + rand(-0.6, 0.6), rand(0.008, 0.02), color, 0.7);
 }
 function tear(x, y, z) { NPT.add(2, x, y, z, rand(-0.1, 0.1), rand(-0.2, 0.1), rand(-0.1, 0.1), rand(0.016, 0.026), 0x6cc8ff, 1.5); }
@@ -3011,6 +3027,17 @@ function dropMags() {
 
 // ───────────────────────── 게임 상태 ─────────────────────────
 const G = { state: 'title', t: 0, playT: 0, kills: 0, overT: 0, exitT: 0, heartT: 0, ease: 0.4, saved: 0, slow: 1, slowT: 0 };
+// 한국판: 물에 젖은 사람은 쪼그라들어 따라다니고 매달린다 (tiny-room.js). 원본에서는 만들지 않는다.
+const TN = TNS ? FHTiny.room({
+  THREE, PL, G, VM, camera, vmCamera, P, NPOSE, C, CR, CA, applyRig, FACE_OFF, PART_DEFS, live, CROWD_GEO, CROWD_COLORS, G3, headGeo, mergeGeos, noisify, OUTLINE, GRAD, losClear, playVoice, panOf, bank, outChain, inView,
+  mat: crowdMat, headMat: crowdHeadMat, out: OUT_LIT, faceTex: TEX.face, parent: NEAR, linkKills: LINK_KILLS, voices: [...F_KEYS_F, ...F_KEYS_M], snd: TNS, ac: () => ac, ok, muted: () => MUTED && !OFFLINE, rockets: [],
+  floorAt: stepAt, collide: collideCircle, face: setFace, busy: () => WEP.switchT > 0 || WEP.stabT > 0 || PL.clingers.length > 0 || SC.z > 0,
+  drop: (x, y, z, vx, vy, vz, r) => NPT.add(0, x, y, z, vx, vy, vz, r, 0x62bff5), puddle: (x, y, z, s) => { if (!downhill(x, z)) NDEC.add(x, stepAt(x, z, y), z, 0, 1, 0, s, 3, { grow: 0.7 }); },
+  lens: () => scoped() ? scopeR() / VH * 2 : 0,
+  seat: (k) => scoped() ? null : WEP.cur === 'pistol' ? (k === 2 ? { g: VM.arms[1].g, x: 0.024, y: -0.11, z: 0.135, yaw: 0.5, s: 1.05 } : { g: VM.arms[k].g, x: 0, y: k === 0 && VM.knife.visible ? 0.03 : 0.112, z: k === 0 && VM.knife.visible ? 0.01 : -0.028, yaw: k ? 0.3 : -0.3 })
+    : [{ g: VM.rifle.g, x: 0, y: 0.036, z: -0.5, yaw: -0.4, s: 1.1 }, { g: VM.rifle.g, x: 0, y: 0.128, z: -0.06, yaw: -0.4, s: 1.05 }, null][k],
+}) : null;
+const TNP = TN ? FHTiny.plaza({ C, CR, P, NPOSE, PART_DEFS, applyRig, GX: PZA.guestX, PL, panOf, pip: TN.pip, now: () => G.t, drop: (x, y, z, vx, vy, vz) => FPT.add(0, x, y, z, vx, vy, vz, rand(0.03, 0.07), 0x62bff5), puddle: (x, z, s) => FDEC.add(x, 0, z, 0, 1, 0, s, 3, { grow: 0.8 }) }) : null;
 // 게임 시간 기준 예약 (멈춤 동안에는 안 흐름)
 const LATER = [];
 function later(sec, fn) { LATER.push({ t: G.t + sec, fn }); }
@@ -3106,9 +3133,11 @@ function hurtPerson(p, dmg, part, dx, dz, hx, hy, hz, power, weapon) {
     killPerson(p, head ? 'head' : weapon, dx, dz, power);
     hitMarker(true);
   } else if (p.kind === 2) {
+    if (TN) TN.nudge(p);
     p.stagger = head ? 0.5 : 0.32; p.spd = 0; p.flinch = 1;
     hitMarker(false);
   } else {
+    if (TN) TN.nudge(p);
     p.stagger = head ? 0.36 : 0.24;
     p.kbx += dx * power * 0.9; p.kbz += dz * power * 0.9;
     hitMarker(false);
@@ -3132,6 +3161,7 @@ function killPerson(p, how, dx, dz, power) {
   }
   if (p.vo) { p.vo.stop(0.03); p.vo = null; }
   setFace(p, 3);
+  if (TN) TN.hit(p, how);
   G.kills++;
   if (how === 'stab' && G.state === 'play') {
     PL.grace = Math.max(PL.grace, STAB_GRACE);
@@ -3261,6 +3291,8 @@ function crowdTick(dt) {
       p.x = approach(p.x, tx, 14, dt); p.z = approach(p.z, tz, 14, dt);
       if (p.kind === 2) { p.ca = p.yaw; p.yOff = 0; lieTilt(p); if (Math.hypot(PL.vx, PL.vz) > 0.3) p.yaw = angleTo(p.yaw, Math.atan2(-PL.vx, -PL.vz), 2.2, dt); }
       else p.yaw = angleTo(p.yaw, Math.atan2(PL.x - p.x, PL.z - p.z), 12, dt);
+    } else if (TN && p.state === 'dying') {
+      if (TN.dying(p, dt)) { freeAlive(p.i); live.splice(a, 1); continue; }
     } else if (p.state === 'dying') {
       p.dieT += dt;
       let done = false;
@@ -3453,6 +3485,7 @@ function enterStairs() {
   const c = WEP.pistol; c.res = Math.max(c.res, 27); hudAmmo(false);
   doorsReset(); entReset(); { const d = DOORS[FLOORS]; d.a = 1; doorSet(d, 0, 5); }
   playerReset(DOOR_X, ZS - 0.62, ROOF_Y, 0); PL.pitch = -0.12; PL.grace = 1.1;
+  if (TN) { TN.settle(); TN.arrive(14); }
   ST.cue.clear(); ST.acc = -1.2; Object.assign(DN, { t: 0, s0: PL.s, smin: PL.s, amb: 0 });
   // 문을 열자마자: 바로 아래 계단을 한 줄로 뛰어 올라오는 사람들
   for (const e of [2.4, 3.4, 4.5, 5.9, 7.3].slice(0, few(5))) {
@@ -3630,6 +3663,7 @@ function keepOut(p) {
 }
 function farTick(dt) {
   FAR.t += dt;
+  if (TNP) TNP.tick(dt, G.state === 'watch' ? GX[RS.j] : 0);
   const L = FAR.list, left = [0, 1, 2].filter(open);
   let alive = 0; for (const p of L) if (p.state !== 'dying') alive++;
   FAR.inT -= dt; if (alive < FAR.want && FAR.inT <= 0) { farEnter(); FAR.inT = alive < FAR.want * 0.7 ? 0.1 : 0.22; }
@@ -3718,6 +3752,7 @@ function farKill(p, dx, dz, power, head) {
   // 날아가는 쪽을 등지고 뒤로 넘어간다
   const f = Math.sin(p.yaw) * p.vx + Math.cos(p.yaw) * p.vz; p.sg = f > 0 ? 1 : -1; p.rp = 0; p.wr = p.sg * rand(5, 9) * (head ? 1.4 : 1); p.y = Math.max(p.y, 0.05);
   p.corpse = makeCorpse(p.sg < 0); p.kills = 1; G.kills++;
+  if (TNP) TNP.hit(p);
 }
 function farBlast(x, z, r, skip) {
   let n = 0;
@@ -3734,6 +3769,7 @@ function farBlood(x, y, z, dx, dz, n, power) {
 }
 // 몸이 떠올랐다가 떨어져 한 번 튕기고 뻗는다. 시체와 피는 그 자리에 남는다
 function farFly(p, dt) {
+  if (TNP) return TNP.fly(p, dt);
   p.dieT += dt; p.vy -= 12.5 * dt; p.x += p.vx * dt; p.z += p.vz * dt; p.y += p.vy * dt; p.rp += p.wr * dt;
   if (p.y <= 0 && p.vy < 0) {
     p.y = 0;
@@ -3777,7 +3813,8 @@ function farPose(p, t) {
   else { o[P.LSX] = s * 0.95 * g - 0.2; o[P.RSX] = -s * 0.95 * g - 0.2; o[P.LEX] = o[P.REX] = -0.3 - 1.0 * g; o[P.LSZ] = 0.1; o[P.RSZ] = -0.1; o[P.HW] = Math.sin(t * 3.1 + p.seed) * 0.8; o[P.HX] = -0.15; }   // 두리번거리며 뛴다
 }
 function farRig(p) {
-  if (p.state === 'dying') { const rp = p.pose[P.RP], h = 0.62, cy = p.y + (p.bounced ? lerp(0.5, 0.15, clamp((p.rest || 0) * 4 + p.bounced * 0.4, 0, 1)) : 0.62); applyRig(CR, p.pose, p.x - h * Math.sin(rp) * Math.sin(p.yaw), cy - h * Math.cos(rp), p.z - h * Math.sin(rp) * Math.cos(p.yaw), p.yaw); }
+  if (TNP) TNP.scale(p);
+  if (p.state === 'dying') { const q = TNP ? TNP.size(p) : 1, rp = p.pose[P.RP], h = 0.62 * q, cy = p.y + (p.bounced ? lerp(0.5, 0.15, clamp((p.rest || 0) * 4 + p.bounced * 0.4, 0, 1)) : 0.62) * q; applyRig(CR, p.pose, p.x - h * Math.sin(rp) * Math.sin(p.yaw), cy - h * Math.cos(rp), p.z - h * Math.sin(rp) * Math.cos(p.yaw), p.yaw); }
   else applyRig(CR, p.pose, p.x, p.y, p.z, p.yaw);
 }
 // 화면에 들어오는 사람만 자세를 잡고 그린다
@@ -3798,17 +3835,18 @@ function farDraw(dt) {
     farRig(p);
     p.hc.set(0, C.HEAD_UP, 0).applyMatrix4(CR.neck.matrixWorld); p.ta.set(0, 0.06, 0).applyMatrix4(CR.torso.matrixWorld); p.tb.set(0, C.TORSO_H - 0.02, 0).applyMatrix4(CR.torso.matrixWorld);
     p.la.set(0, 0, 0).applyMatrix4(CR.hips.matrixWorld); _v.set(0, 0, 0).applyMatrix4(CR.anL.matrixWorld); _v2.set(0, 0, 0).applyMatrix4(CR.anR.matrixWorld); p.lb.copy(_v).add(_v2).multiplyScalar(0.5);
-    const face = p.state === 'dying' ? 3 : p.mode === 'cling' ? 1 : p.mode === 'roam' || p.mode === 'enter' ? 0 : Math.sin(FAR.t * 9 + p.seed) > -0.4 ? 1 : 0;
+    const face = p.state === 'dying' ? (TNP ? 1 : 3) : p.mode === 'cling' ? 1 : p.mode === 'roam' || p.mode === 'enter' ? 0 : Math.sin(FAR.t * 9 + p.seed) > -0.4 ? 1 : 0;
     farPut(S, rigMats(), p.c48, face);
     farBlobs.setMatrixAt(n, _m4.makeTranslation(p.x, 0.014, p.z));
     n++;
   }
+  if (TNP) TNP.each((t, m, f) => { const vx = e[0] * t.x + e[4] * 0.2 + e[8] * t.z + e[12], vy = e[1] * t.x + e[5] * 0.2 + e[9] * t.z + e[13], vz = -(e[2] * t.x + e[6] * 0.2 + e[10] * t.z + e[14]); if (vz > 0.5 && Math.abs(vx) < vz * tx + 0.6 && Math.abs(vy) < vz * ty + 0.6) farPut(S === FN ? FM : S, m, t.cols, f); });
   FAR.n = n; farFlush(FN, S === FN); farFlush(FM, FM.n > 0); farFlush(FF, S === FF); farBlobs.count = n; farBlobs.instanceMatrix.needsUpdate = true;
 }
 // ── 쏜 자리 ──
 function farImpact(x, z, hit) {
   FDEC.add(x, 0, z, 0, 1, 0, rand(0.3, 0.42), 4);
-  for (let k = 0; k < 14; k++) FPT.add(1, x, 0.05, z, rand(-2.2, 2.2), rand(1.2, 4), rand(-2.4, 1.4), rand(0.04, 0.12), k % 2 ? 0xe9e0cb : 0xb9ad96, 0.8);
+  for (let k = 0; k < 14; k++) FPT.add(1, x, 0.05, z, rand(-2.2, 2.2), rand(1.2, 4), rand(-2.4, 1.4), rand(0.04, 0.12), MILD ? 0x9adcfd : k % 2 ? 0xe9e0cb : 0xb9ad96, 0.8);
   if (!hit) sfxWallHit(0.8, panOf(x, z));
 }
 const tracerM = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.012, 1, 6), new THREE.MeshBasicMaterial({ color: 0xfff6cf, transparent: true, opacity: 0, depthWrite: false })); tracerM.frustumCulled = false; tracerM.visible = false; PZA.scene.add(tracerM);
@@ -3842,6 +3880,7 @@ function enterRoof() {
   const c = WEP.pistol; c.res = Math.max(c.res, 27); hudAmmo(false);   // 옥상에서 빈 총으로 시작하지 않게
   { const a = LEVEL.ammo[0]; a.x = DK.x - 2.4; a.z = DK.z - 0.45; a.y = PZA.ROOF.y; a.taken = false; ammoPlace(a); }
   playerReset(DK.x, DK.z - 0.5, PZA.ROOF.y, 0.14); PL.grace = 1; DK.a = 1; DK.target = 0; DK.speed = 5; DK.next = 0;
+  if (TN) { TN.settle(); TN.arrive(12); TNP.clear(); }
   farReset(); G.state = 'play'; G.roofT = 0; $('hudS').hidden = false; hudSaved();
   applyCamera(0); windStart(); fadeFrom(0.7);
 }
@@ -3984,8 +4023,9 @@ function overTick(dt) {
     G.said = true;
     const say = $('say'); say.hidden = false; say.classList.remove('go'); void say.offsetWidth; say.classList.add('go');
     playVoice('p_no', { gain: 1.0, verb: 0.2 });
+    if (TN) TN.refuse();
   }
-  if (G.overT > G.sweepEnd + 1.7 && !G.ending) { G.ending = true; fadeTo('#ffffff', 0.8, showResult); }
+  if (G.overT > G.sweepEnd + (TN ? 2.9 : 1.7) && !G.ending) { G.ending = true; fadeTo('#ffffff', 0.8, showResult); }
 }
 function pickupTick() {
   for (const a of LEVEL.ammo) {
@@ -4427,6 +4467,7 @@ function resetWorld() {
   FAR.list.length = 0; FAR.pop.length = 0; PZA.rescued.fill(false); PZA.rifle.visible = true; DK.a = DK.target = 0;
   Object.assign(G, { t: 0, playT: 0, kills: 0, overT: 0, exitT: 0, heartT: 0, chorusT: 0, ease: EASE0, ending: false, sweep: [], said: false, saved: 0, slow: 1, slowT: 0, roofT: 0 }); RS.wait = 0;
   playerReset(-1.3, 3.55, 0, 0); weaponsReset(); SC.lean = 0;
+  if (TN) { TN.arrive(3 + LINK_KILLS * 0.2); TNP.clear(); }
   GUIDE.reset();
   lastKills = -1;
   for (const id of ['swap', 'say', 'result', 'hudS']) $(id).hidden = true;
@@ -4722,6 +4763,7 @@ function tick(dt) {
   if (AREA === 'stairs') { doorTick(dt); stairTick(dt); entTick(dt); if (G.down) farFx(dt); } else roofTick(dt);
   if (G.state === 'watch') return;   // 방금 한 사람이 풀려났다
   crowdTick(dt);
+  if (TN) TN.tick(dt);
   if (G.state === 'play') { pickupTick(); pressureTick(dt); }
   if (G.state === 'over') overTick(dt);
   NPT.tick(dt); NDEC.tick(dt); flashTick(dt);
@@ -4729,6 +4771,7 @@ function tick(dt) {
   if (AREA === 'roof') { PZA.frame(); farDraw(fdt); }
   tgtTick();
   vmUpdate(dt);
+  if (TN) TN.draw(dt);
   const Lp = AREA === 'roof' ? 1.05 : clamp(lightCPU(PL.x, PL.y + 1, PL.z) * 0.8 + 0.25 + FLASH.I * 0.35, 0.35, 1.3);
   vmHemi.intensity = 1.5 * Lp; vmKey.intensity = 1.65 * Lp;
   hudTick(dt);
@@ -4750,6 +4793,7 @@ function render() {
     if (G.state !== 'watch' && SC.k < 0.98 && SC.lean < 0.985) { renderer.clearDepth(); renderer.render(PZA.roof, camera); }
   }
   if (G.state !== 'watch' && !scoped()) { renderer.clearDepth(); renderer.render(vmScene, vmCamera); }
+  else if (TN && G.state !== 'watch') { renderer.clearDepth(); VM.root.visible = false; renderer.render(vmScene, vmCamera); VM.root.visible = true; }   // 조준경 안에도 거꾸로 고개를 내민다
   overTickDraw();
 }
 let lastT = performance.now();
@@ -4791,7 +4835,7 @@ setTimeout(() => requestAnimationFrame(warmRoof), 500);
 
 // 시험용 손잡이
 window.__fh = {
-  G, PL, WEP, SC, ST, RS, FAR, TAP, TGT, live, LEVEL, DOORS, DK, PZA, renderer, camera, farCam, scene, vmScene, vmCamera, INPUT, LINK, LINK_KILLS, guide: GUIDE, NEAR, NDEC, FDEC, SLABS, DECK_BOXES, OV, LU,
+  tn: TN, tnp: TNP, G, PL, WEP, SC, ST, RS, FAR, TAP, TGT, live, LEVEL, DOORS, DK, PZA, renderer, camera, farCam, scene, vmScene, vmCamera, INPUT, LINK, LINK_KILLS, guide: GUIDE, NEAR, NDEC, FDEC, SLABS, DECK_BOXES, OV, LU,
   losClear, floorAt, stepAt, pathS, laneAt, laneD, startReload, switchWeapon, zoomSet, zoomCycle, quickTurn, burstDoor, spawnStair, panOf, proj, open, clinging, attackers, farKill, rescue, leaveLab, toRoof, enterRoof, toStairs, enterStairs, burstEnt, ENT, DN, DEAD, CA, CD, put,
   get area() { return AREA; }, get paused() { return PAUSED; },
   start: startGame, gate: gateShow, gateOpen, skip: () => { if (G.state === 'door' || G.state === 'gate') { $('gate').hidden = true; DS.t = 9; DS.fading = true; enterHouse(); } },
