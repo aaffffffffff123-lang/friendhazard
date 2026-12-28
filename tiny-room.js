@@ -88,7 +88,7 @@ function room(c) {
   vOut.customProgramCacheKey = () => 'tiny-vm-out';
   const V = makeSet(RIDE, c.CROWD_GEO, toon(), vHead, vOut, vmCamera);
 
-  const list = [], trail = []; let trailN = 0, arriveN = 0, arriveT = 0, sulk = 0, sayT = 1, pipT = 0, voT = 0, climbT = 0, lastYaw = 0, slipT = 12;
+  const list = [], trail = []; let trailN = 0, arriveN = 0, arriveT = 0, sulk = 0, sayT = 1, pipT = 0, voT = 0, climbT = 0, lastYaw = 0, slipT = 20;
   // 달라붙는 자리: top = 내 머리 위(목말), gun = 물총과 손목. need = 이만큼 거절하면 한 자리가 더 열린다. a·b 는 흔들림(좌우·앞뒤), h 는 튀어 오름
   const slot = (need, kind, k) => ({ need, kind, k, by: null, drop: 0, a: 0, av: 0, b: 0, bv: 0, h: 0, hv: 0, seat: null, p: V3() });
   const slots = [slot(3, 'top', 0), slot(6, 'gun', 1), slot(10, 'gun', 0), slot(16, 'gun', 2), slot(24, 'gun', 3)];
@@ -230,7 +230,7 @@ function room(c) {
     // 올라앉은 사람의 흔들림
     for (const s of slots) {
       if (s.drop > 0 && (s.drop -= dt) <= 0) { s.drop = 0; if (s.by && s.by.st === 'ride') { const [x, z] = lateral(); letGo(s.by, x, rand(0.2, 1.4), z); } }
-      const top = s.kind === 'top', to = clamp(-w * (top ? 0.1 : 0.05), -0.9, 0.9);
+      const top = s.kind === 'top', to = clamp(-w * (top ? (lensOn ? 0.03 : 0.1) : 0.05), -0.9, 0.9);   // 조준경으로 볼 때는 조금만 흔들린다
       s.av += ((to - s.a) * (top ? 46 : 90) - s.av * (top ? 3.2 : 8)) * dt; s.a = clamp(s.a + s.av * dt, -1.1, 1.1);
       s.bv += (-s.b * (top ? 60 : 130) - s.bv * (top ? 4 : 10)) * dt; s.b = clamp(s.b + s.bv * dt, -0.7, 0.7);
       s.hv -= 9 * dt; s.h += s.hv * dt; if (s.h < 0) { s.h = 0; s.hv = s.hv < -0.5 ? -s.hv * 0.35 : 0; }
