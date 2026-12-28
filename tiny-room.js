@@ -342,8 +342,8 @@ function room(c) {
       const w = clamp((t.cl - JUMP) / 0.12); _q.setFromEuler(_e.set(0, lerp(0, -0.42, w), 0.1 * Math.sin(t.cl * 36) * w, 'YXZ')); out.compose(_pos, _q, _w.setScalar(seatScale() * 1.15)); return;
     }
     if (s.kind === 'top') {   // 화면 위쪽 모서리가 내 이마: 엉덩이는 화면 밖, 두 다리만 내려온다
-      const H = hh * 0.5, f = clamp(t.t / 0.36), back = 1 + 2.2 * Math.pow(f - 1, 3) + 1.2 * Math.pow(f - 1, 2); let sc = H * lerp(0.42, 0.6, tall), x = lerp(0, -0.2, tall) * H * as, y = H;   // 넓은 화면에서는 가운데 길 안내 화살표를 비켜 앉는다
-      if (lensOn) { const R = H * lensOn; sc = Math.min(R, H) * 0.5; x = 0.08 * Math.min(R, H * as); y = Math.min(H, Math.sqrt(R * R - x * x)); } else y += Math.sin(PL.bob * 2) * 0.012 * PL.bobAmt * H;
+      const H = hh * 0.5, f = clamp(t.t / 0.36), back = 1 + 2.2 * Math.pow(f - 1, 3) + 1.2 * Math.pow(f - 1, 2); let sc = H * lerp(0.42, 0.6, tall), x = lerp(0, -0.34, tall) * H * as, y = H;   // 넓은 화면에서는 가운데 글상자와 길 안내 화살표를 비켜 앉는다
+      if (lensOn) { const R = H * lensOn; sc = Math.min(R, H) * 0.5; x = lerp(0.08, -0.6, tall) * Math.min(R, H * as); y = Math.min(H, Math.sqrt(R * R - x * x)); } else y += Math.sin(PL.bob * 2) * 0.012 * PL.bobAmt * H;
       if (t.t < 0) { out.copy(_zero); return; }
       _q.setFromEuler(_e.set(0, 0, s.a * 0.9 + Math.sin(PL.bob) * 0.05 * PL.bobAmt, 'XYZ')); _q2.setFromEuler(_e.set(0, PI, 0));   // 나와 같은 쪽을 보고 앉는다
       out.compose(_v.set(x, y + ((1 - back) * 0.6 + s.h * 0.5 + 0.06) * sc, -0.5), _q.multiply(_q2), _w.setScalar(sc)).multiply(_m2.makeTranslation(0, -C.HIP_Y, 0)); return;
