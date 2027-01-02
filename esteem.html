@@ -168,7 +168,7 @@
 (function(){var k=/[?&](me|region)=/.test(location.search);
 try{k=k||/^(Asia\/Seoul|ROK)$/.test(Intl.DateTimeFormat().resolvedOptions().timeZone)||/^KR/.test(localStorage.getItem('hg-country'))}catch(e){}
 document.write('<script src="/arcade/region.js"'+(k?'':' async')+'><\/script>')})();</script>
-<script>window.HG_MILD&&document.write('<script src="./tiny-room.js?v=1"><\/script>')</script>
+<script>window.HG_MILD&&document.write('<script src="./tiny-room.js?v=sit2"><\/script>')</script>
 <script>/* 시작에 필요한 파일을 하나라도 못 받으면 눌러도 반응 없는 화면에 멈춘다. 그 파일을 다시 받은 뒤 알아서 다시 연다 (세 번까지). */
 (function(){var k='reopen:'+location.pathname,on=false;
 window.reopenPage=function(src){if(on)return true;
@@ -674,7 +674,7 @@ if (!window.CSS || !CSS.supports || !CSS.supports('touch-action', 'pan-x pan-y')
 <link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2064%2064%27%3E%3Ccircle%20cx%3D%2732%27%20cy%3D%2734%27%20r%3D%2727%27%20fill%3D%27%23ffdcc6%27%20stroke%3D%27%231f1a24%27%20stroke-width%3D%273%27/%3E%3Cpath%20d%3D%27M6%2030C6%2012%2020%205%2033%205s26%208%2025%2025c-6-9-16-12-27-12S12%2021%206%2030z%27%20fill%3D%27%231c1519%27/%3E%3Cellipse%20cx%3D%2722%27%20cy%3D%2735%27%20rx%3D%277%27%20ry%3D%278.5%27%20fill%3D%27%233a1f12%27/%3E%3Cellipse%20cx%3D%2742%27%20cy%3D%2735%27%20rx%3D%277%27%20ry%3D%278.5%27%20fill%3D%27%233a1f12%27/%3E%3Ccircle%20cx%3D%2719.5%27%20cy%3D%2731.5%27%20r%3D%273%27%20fill%3D%27%23fff%27/%3E%3Ccircle%20cx%3D%2739.5%27%20cy%3D%2731.5%27%20r%3D%273%27%20fill%3D%27%23fff%27/%3E%3Cpath%20d%3D%27M26%2047q6%205%2012%200%27%20fill%3D%27none%27%20stroke%3D%27%238c3a3a%27%20stroke-width%3D%272.6%27%20stroke-linecap%3D%27round%27/%3E%3C/svg%3E">
 <title>친구하자드 — 자존감 연구소</title>
 <script src="./stage-link.js?sites=1" data-room="esteem"></script>
-<script src="./lang.js?v=kr1"></script>
+<script src="./lang.js?v=kr2"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <script>
@@ -747,6 +747,28 @@ body.touch #title .touchkeys, body.touch #gate .touchkeys { display: flex; }
 #pause .sens { display: grid; gap: 8px; width: 100%; font-weight: 900; font-size: 14px; color: var(--ink); }
 #pause .sens span { display: flex; justify-content: space-between; }
 #pause input[type=range] { width: 100%; accent-color: var(--ink); height: 28px; }
+#pause { z-index: 12; padding: var(--safe-t) var(--safe-r) var(--safe-b) var(--safe-l); }
+#pause .box { width: min(342px, calc(100vw - 32px)); min-width: 0; padding: 21px 22px 24px; gap: 0; }
+#pause .sens { font-size: 16px; gap: 2px; }
+#pause .sens span { align-items: center; }
+#pause #sensVal { font-variant-numeric: tabular-nums; }
+#pause #sens { height: 38px; margin: 0; cursor: pointer; }
+#pause .choice { display: flex; align-items: center; justify-content: space-between; width: 100%; min-height: 50px; gap: 10px; border-top: 1px solid #dedbe1; font-size: 16px; font-weight: 800; cursor: pointer; }
+#pause .choice input { -webkit-appearance: none; appearance: none; flex: none; width: 48px; height: 27px; border-radius: 18px; border: 2px solid var(--ink); margin: 0; background: #e6e4e9; display: flex; align-items: center; padding: 0 3px; color: var(--ink); cursor: pointer; }
+#pause .choice input::before { content: ''; width: 17px; height: 17px; border-radius: 50%; background: var(--ink); }
+#pause .choice input:checked { background: #ffda42; justify-content: flex-end; }
+#pause input:focus-visible { outline: 3px solid #236ccc; outline-offset: 3px; }
+#pause #resume { width: 100%; margin-top: 10px; padding: 12px 12px 11px 16px; font-size: 20px; line-height: 1.2; letter-spacing: .18em; font-weight: 900; }
+#pauseHint:empty { display: none; }
+#pause #pauseHint:not(:empty) { margin-top: 16px; }
+@media not all and (any-pointer: coarse) { body:not(.touch) #pause .touchLook { display: none; } }
+@media (max-height: 335px) {
+  #pause .box { padding: 11px 17px 14px; }
+  #pause #sens { height: 31px; }
+  #pause .choice { min-height: 43px; }
+  #pause #resume { margin-top: 6px; padding-block: 8px; }
+  #pause #pauseHint { display: none; }
+}
 #pause .inkbtn.small { font-size: 16px; letter-spacing: 0.2em; padding: 11px 18px 10px 24px; background: #fff; color: var(--ink) !important; border: 2px solid var(--ink); box-shadow: 0 4px 0 var(--ink); }
 
 /* 조준점 */
@@ -923,8 +945,10 @@ body:not(.touch) #touchUI { display: none; }
 
   <section id="pause" hidden>
     <div class="box">
-      <button class="inkbtn" id="resume" type="button" data-fh-copy="계속">계속</button>
       <label class="sens"><span><span data-fh-copy="둘러보기 감도">둘러보기 감도</span> <b id="sensVal">1.00</b></span><input type="range" id="sens" min="0.4" max="2.2" step="0.05" value="1"></label>
+      <label class="choice touchLook"><span data-fh-copy="밀고 있으면 계속 회전">밀고 있으면 계속 회전</span><input type="checkbox" role="switch" id="holdTurn" checked></label>
+      <label class="choice"><span data-fh-copy="바닥 안내선 표시">바닥 안내선 표시</span><input type="checkbox" role="switch" id="floorGuide" checked></label>
+      <button class="inkbtn" id="resume" type="button" data-fh-copy="계속">계속</button>
       <p id="pauseHint"></p>
     </div>
   </section>
@@ -986,7 +1010,7 @@ body:not(.touch) #touchUI { display: none; }
 </script>
 <script>
 // 거리에서 건너온 게 아니면 stage-link.js 가 첫 화면으로 돌려보낸다
-if (FHStage.entry) import('./esteem.js?v=kr1').catch(function (e) { console.error(e); if (!window.__fhReady) roomFailed(); else roomIssue(FHLocale.t('3D 화면을 시작할 수 없어요.')); });
+if (FHStage.entry) import('./esteem.js?v=pan7').catch(function (e) { console.error(e); if (!window.__fhReady) roomFailed(); else roomIssue(FHLocale.t('3D 화면을 시작할 수 없어요.')); });
 </script>
 </body>
 </html>

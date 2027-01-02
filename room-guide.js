@@ -172,12 +172,13 @@ export function makeGuide({ THREE, scene, camera, nav, navFree, floorAt, fog, pl
       void main() {
         float ff = smoothstep(uFogNear, uFogFar, distance(vWP, cameraPosition)) * uFogMax;
         vec3 col = mix(vCol * uGlow, uFogColor * uLight, ff * 0.7);
-        gl_FragColor = vec4(col, 1.0);
+        gl_FragColor = vec4(col, 0.55);
         #include <colorspace_fragment>
       }`,
-    side: THREE.DoubleSide,
+    side: THREE.DoubleSide, transparent: true, depthWrite: false, forceSinglePass: true,
     polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4,
   });
+  let floorEnabled = true;
   const arrows = new THREE.InstancedMesh(chevronGeometry(THREE), mat, MAX);
   arrows.frustumCulled = false; arrows.count = 0; arrows.visible = false;
   arrows.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
@@ -214,7 +215,7 @@ export function makeGuide({ THREE, scene, camera, nav, navFree, floorAt, fog, pl
 
     // 바닥 화살표: 목표에서부터 같은 간격으로 놓여 있다가 목표 쪽으로 흘러간다
     let n = 0;
-    if (reach && pn > 1 && total > NEAR + 0.3) {
+    if (floorEnabled && reach && pn > 1 && total > NEAR + 0.3) {
       const far = Math.min(total - 0.15, FAR), cut = total - 0.15 > FAR;
       // 목표에서 dT 만큼 떨어진 화살표 → 내 자리에서 total - dT
       const k0 = Math.ceil((total - far + S.flow) / SPACING);
@@ -276,6 +277,10 @@ export function makeGuide({ THREE, scene, camera, nav, navFree, floorAt, fog, pl
 
   return {
     update, reset, arrows,
+    setFloor(on) {
+      floorEnabled = on;
+      if (!on) { arrows.visible = false; arrows.count = 0; }
+    },
     // 지금 자리에서 길을 따라 s(m) 앞선 자리를 o에 적는다. 길이 없거나 거의 다 왔으면 false
     ahead(s, o) { if (!S.has || !reach || pn < 2 || total < 1) return false; const p = at(s); o.x = p.x; o.z = p.z; return true; },
     // 시험용: 지금 잡은 길과 표시 상태

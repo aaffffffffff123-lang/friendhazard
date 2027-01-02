@@ -673,7 +673,7 @@ if (!window.CSS || !CSS.supports || !CSS.supports('touch-action', 'pan-x pan-y')
 
 <title>친구하자드</title>
 <script src="./stage-link.js?sites=1"></script>
-<script src="./lang.js?v=kr1"></script>
+<script src="./lang.js?v=kr2"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <script>
@@ -1221,7 +1221,7 @@ const store = {
 const QS = new URLSearchParams(location.search);
 // 순화버전(window.HG_MILD): 총은 물총, 로켓은 물풍선. 피 대신 물이 튀고, 맞은 사람은 드러누워 운다. 원본은 그대로다.
 const MILD = !!window.HG_MILD, alt = (a, b) => MILD ? b : a;
-if (MILD) document.head.insertAdjacentHTML('beforeend', '<style>:root{--knife:#2f9be6}.bubble.tiny{font-size:9.5px;padding:2px 6px 3px;border-width:1.5px;border-radius:9px;bottom:5px}.bubble.tiny::after{width:6px;height:6px;bottom:-4.5px;border-width:1.5px}svg.gun>path:first-child,svg.sg>path:first-child{fill:#ff8b2e}svg.knife>path:first-child{fill:#ffdc45}svg.knife>path:last-child{stroke:#ff74b1}:is(.site .tag,#perks,#perkNotice) svg [fill="#b8642c"]{fill:#7bd02f}:is(.site .tag,#perks,#perkNotice) svg [fill="#c9742f"]{fill:#7bd02f}:is(.site .tag,#perks,#perkNotice) svg [fill="#8a4f2a"]{fill:#7bd02f}:is(.site .tag,#perks,#perkNotice) svg [fill="#aab0bd"]{fill:#ff9d4a}:is(.site .tag,#perks,#perkNotice) svg [fill="#737885"]{fill:#ff8b2e}:is(.site .tag,#perks,#perkNotice) svg [fill="#494955"]{fill:#4fb4f0}:is(.site .tag,#perks,#perkNotice) svg [fill="#454f2c"]{fill:#1f7fc4}:is(.site .tag,#perks,#perkNotice) svg [fill="#6f8040"]{fill:#2f9be6}:is(.site .tag,#perks,#perkNotice) svg [fill="#93a64c"]{fill:#ff7db8}:is(.site .tag,#perks,#perkNotice) svg [stroke="#a9bb6c"]{stroke:#a9dcfb}:is(svg.rk,svg.sg,#swapIcon) [fill="#56653a"]{fill:#2f9be6}:is(svg.rk,svg.sg,#swapIcon) [fill="#77843f"]{fill:#ff7db8}:is(svg.rk,svg.sg,#swapIcon) [fill="#3c4728"]{fill:#1f7fc4}:is(svg.rk,svg.sg,#swapIcon) [fill="#8a4f2a"]{fill:#7bd02f}#swapIcon>path:first-child[fill="#1f1a24"]{fill:#ff8b2e}</style>');
+if (MILD) document.head.insertAdjacentHTML('beforeend', '<style>:root{--knife:#2f9be6}svg.gun>path:first-child,svg.sg>path:first-child{fill:#ff8b2e}svg.knife>path:first-child{fill:#ffdc45}svg.knife>path:last-child{stroke:#ff74b1}:is(.site .tag,#perks,#perkNotice) svg [fill="#b8642c"]{fill:#7bd02f}:is(.site .tag,#perks,#perkNotice) svg [fill="#c9742f"]{fill:#7bd02f}:is(.site .tag,#perks,#perkNotice) svg [fill="#8a4f2a"]{fill:#7bd02f}:is(.site .tag,#perks,#perkNotice) svg [fill="#aab0bd"]{fill:#ff9d4a}:is(.site .tag,#perks,#perkNotice) svg [fill="#737885"]{fill:#ff8b2e}:is(.site .tag,#perks,#perkNotice) svg [fill="#494955"]{fill:#4fb4f0}:is(.site .tag,#perks,#perkNotice) svg [fill="#454f2c"]{fill:#1f7fc4}:is(.site .tag,#perks,#perkNotice) svg [fill="#6f8040"]{fill:#2f9be6}:is(.site .tag,#perks,#perkNotice) svg [fill="#93a64c"]{fill:#ff7db8}:is(.site .tag,#perks,#perkNotice) svg [stroke="#a9bb6c"]{stroke:#a9dcfb}:is(svg.rk,svg.sg,#swapIcon) [fill="#56653a"]{fill:#2f9be6}:is(svg.rk,svg.sg,#swapIcon) [fill="#77843f"]{fill:#ff7db8}:is(svg.rk,svg.sg,#swapIcon) [fill="#3c4728"]{fill:#1f7fc4}:is(svg.rk,svg.sg,#swapIcon) [fill="#8a4f2a"]{fill:#7bd02f}#swapIcon>path:first-child[fill="#1f1a24"]{fill:#ff8b2e}</style>');
 if (MILD) {   // 한국판 글상자(/arcade/region.js)가 언어 고르기와 거절 수를 가리지 않게: 좁은 화면에서만 옮긴다
   const root = document.documentElement.style, hudEl = document.getElementById('hud'), hello = document.getElementById('title');
   const signLay = () => {
@@ -5078,21 +5078,12 @@ function animatePerson(p, dt) {
 }
 
 // ───────────────────────── 한국판: 물에 젖은 사람은 쪼그라든다 ─────────────────────────
-// 빨래 잘못 돌린 니트처럼 세 번에 나눠 줄어들고(몸이 먼저, 머리가 나중), 조그매진 채로 계속 따라다닌다.
-// 가까이 온 순서대로 발등·귀·팔에 매달리고 머리 위에 탑을 쌓는다. 원본에서는 이 묶음 전체를 만들지 않는다.
+// 몸과 머리가 차례로 줄어든 뒤 그 자리에 털썩 주저앉는다. 이때부터는 군중의 이동·피격 대상에서 빠진다.
 const TN = MILD ? {
-  S: 0.27, HS: 1.24, max: 96, set: makeCrowdSet(96, true, 0, CROWD_GEO_LITE), list: [], free: [], high: 0, slots: [],
-  sx: 0, sz: 0, svx: 0, svz: 0, pvx: 0, pvz: 0, sayT: 1, pipT: 0, voT: 0, fallT: 0, sulk: 0,
+  S: 0.27, HS: 1.24, max: 96, set: makeCrowdSet(96, true, 0, CROWD_GEO_LITE),
+  list: [], high: 0, pipT: 0, voT: 0, settling: 0, party: false,
 } : null;
 const TINY_STEP = [[0.07, 0.72, 1.0], [0.20, 0.47, 0.84], [0.33, 0.27, 0.6], [0.47, 0.27, 0.335]];   // 때 · 몸 크기 · 머리 크기
-if (TN) {
-  // 매달리는 자리: need = 이만큼 거절하면 한 자리가 더 열린다
-  const at = (need, kind, side, lv) => TN.slots.push({ need, kind, side, lv, by: null, drop: 0, m: new THREE.Matrix4() });
-  at(1, 'foot', 1); at(4, 'ear', -1); at(7, 'tower', 0, 0); at(10, 'foot', -1); at(13, 'ear', 1); at(17, 'tower', 0, 1);
-  at(21, 'arm', 1); at(25, 'tower', 0, 2); at(30, 'arm', -1); at(36, 'tower', 0, 3); at(44, 'tower', 0, 4); at(54, 'tower', 0, 5);
-  at(66, 'tower', 0, 6); at(80, 'tower', 0, 7); at(96, 'tower', 0, 8); at(115, 'tower', 0, 9);
-}
-const _tm = new THREE.Matrix4(), _tq = new THREE.Quaternion(), _tq2 = new THREE.Quaternion(), _tv = new THREE.Vector3(), _tv2 = new THREE.Vector3(), _t1 = new THREE.Vector3(1, 1, 1), _te = new THREE.Euler();
 function tinyScale(p) {   // 군중 뼈대 크기: 줄어드는 중인 사람만 작게
   const h = p.shr;
   if (!h) { CR.root.scale.setScalar(1); CR.neck.scale.setScalar(1); return; }
@@ -5137,144 +5128,72 @@ function tinyShrinkPose(p, t, o) {
   o[P.SX] = -0.12 + Math.sin(t * 33) * 0.1 * w; o[P.HX] = -0.2; o[P.RR] = Math.sin(t * 46 + p.seed) * 0.09 * w;
   const u = clamp(h.t / p.fallT, 0, 1); o[P.LIFT] = p.fly * Math.sin(u * Math.PI) + 0.1 * Math.abs(Math.sin(h.t * 24)) * w * h.s; if (p.fly > 0.2) o[P.RP] = (p.back ? -1 : 1) * TAU * easeInOutSine(u);
 }
-function tinyAlloc() {
-  if (TN.free.length) return TN.free.pop();
-  if (TN.high < TN.max) { setSetCount(TN.set, TN.high + 1); return TN.high++; }
-  // 자리가 없으면 가장 멀리 떨어진 사람이 자리를 내준다
-  let far = null, fd = 0; for (const t of TN.list) if (!t.slot) { const d = Math.hypot(t.x - ME.x, t.z - ME.z); if (d > fd) { fd = d; far = t; } }
-  if (!far) return -1; tinyDrop(far); return TN.free.pop();
+// 앞서 앉은 사람은 움직이지 않는다. 96자리가 모두 차면 가장 먼 사람의 자리만 재사용한다.
+function tinyClear() {
+  TN.list.length = TN.high = TN.settling = 0; TN.party = false;
+  setSetCount(TN.set, 0);
 }
-function tinyDrop(t) { for (const part of TN.set.parts) part.m.setMatrixAt(t.i, _zeroM); if (t.bubble) removeBubble(t.bubble); if (t.slot) t.slot.by = null; const k = TN.list.indexOf(t); if (k >= 0) TN.list.splice(k, 1); TN.free.push(t.i); }
-function tinyClear() { for (const part of TN.set.parts) { for (let i = 0; i < TN.max; i++) part.m.setMatrixAt(i, _zeroM); part.m.instanceMatrix.clearUpdateRanges(); part.m.instanceMatrix.needsUpdate = true; } for (const s of TN.slots) { s.by = null; s.drop = 0; } TN.sulk = 0; TN.list.length = TN.free.length = 0; TN.high = 0; setSetCount(TN.set, 0); TN.sx = TN.sz = TN.svx = TN.svz = 0; }
-function tinyFace(t, f) { if (t.f === f) return; t.f = f; TN.set.aFace.setXY(t.i, FACE_OFF[f][0], FACE_OFF[f][1]); TN.set.aFace.needsUpdate = true; }
-function tinyMake(x, z, yaw, from, voiceKey) {
-  const i = tinyAlloc(); if (i < 0) return null;
-  for (let k = 0; k < TN.set.parts.length; k++) {
-    const m = TN.set.parts[k].m;
-    if (from !== undefined) CA.parts[k].m.getColorAt(from, _col);
+function tinyBorn(p) {
+  let i = TN.high;
+  if (i < TN.max) setSetCount(TN.set, ++TN.high);
+  else {
+    let far = -1;
+    for (const q of TN.list) {
+      const d = (q.x - ME.x) ** 2 + (q.z - ME.z) ** 2;
+      if (d > far) { far = d; i = q.i; }
+    }
+    if (TN.list[i].st !== 'sit') TN.settling--;
+  }
+  const set = TN.set;
+  for (let k = 0; k < set.parts.length; k++) {
+    const m = set.parts[k].m;
+    CA.parts[k].m.getColorAt(p.i, _col);
     m.setColorAt(i, _col); m.instanceColor.addUpdateRange(i * 3, 3); m.instanceColor.needsUpdate = true;
   }
-  const t = { i, x, z, y: 0, vx: 0, vz: 0, vy: 0, yaw, st: 'daze', t: 0, phase: rand(0, TAU), seed: rand(0, 100), ang: rand(0, TAU), spd: 0, hop: 0, tum: 0, slot: null, cd: 0, pose: new Float32Array(NPOSE), tgt: new Float32Array(NPOSE), f: -1, voiceKey: voiceKey || pick(F_KEYS), vrate: rand(1.8, 2.15), bubble: null, vo: null, hx: x, hy: 0.4, hz: z, fx: 0, fy: 0, fz: 0, seedN: 0 };
-  tinyFace(t, 0); TN.list.push(t); return t;
+  const t = { i, x: p.x, z: p.z, y: 0, yaw: p.yaw, st: 'sitDown', t: 0,
+    pose: new Float32Array(p.pose), seed: p.seed, hidden: false, bd: BD.on };
+  t.pose[P.RP] = t.pose[P.RR] = t.pose[P.LIFT] = 0;
+  TN.list[i] = t; TN.settling++;
+  return t;
 }
-function tinyBorn(p) { const t = tinyMake(p.x, p.z, p.yaw, p.i, p.voiceKey); if (t) { t.bd = BD.on; t.pose.set(p.pose); t.pose[P.RP] = t.pose[P.RR] = t.pose[P.LIFT] = 0; if (p.shr.quiet) t.st = 'run'; } return t; }
-function tinyCrew(n) {
-  const put = (x, z) => { const t = tinyMake(x, z, Math.atan2(ME.x - x, ME.z - z)); if (!t) return null; const c = {}; for (const k in CROWD_COLORS) c[k] = pick(CROWD_COLORS[k]); for (const part of TN.set.parts) part.m.setColorAt(t.i, _col.set(c[part.kind] || '#ffffff')); t.st = 'run'; return t; };
-  for (const s of TN.slots) if (s.need <= G.kills) { const t = put(ME.x, ME.z); if (!t) return; s.by = t; t.slot = s; t.st = 'ride'; tinyFace(t, 5); }
-  for (let i = 0; i < n; i++) { const a = i * 2.4, d = 0.5 + 0.17 * Math.sqrt(i + 1), t = put(ME.x + Math.sin(a) * d, ME.z + Math.cos(a) * d); if (!t) return; if (HOUSE.on) houseCollide(t, 0.12); }
-}
-function tinySim(dt) {
-  if (!TN.list.length) return;
-  const mv = Math.hypot(ME.vx, ME.vz);
-  // 탑은 내가 움직이는 반대쪽으로 휘청인다
-  const ax = clamp((ME.vx - TN.pvx) / Math.max(dt, 0.001), -40, 40), az = clamp((ME.vz - TN.pvz) / Math.max(dt, 0.001), -40, 40); TN.pvx = ME.vx; TN.pvz = ME.vz;
-  TN.svx += (-TN.sx * 34 - TN.svx * 2.6 - ax * 0.42) * dt; TN.svz += (-TN.sz * 34 - TN.svz * 2.6 - az * 0.42) * dt;
-  TN.sx = clamp(TN.sx + TN.svx * dt, -0.75, 0.75); TN.sz = clamp(TN.sz + TN.svz * dt, -0.75, 0.75);
-  if (TN.sulk > 0) TN.sulk -= dt;
-  for (const s of TN.slots) if (s.drop > 0 && (s.drop -= dt) <= 0) { s.drop = 0; if (s.by) { const q = rand(0, TAU); tinyLetGo(s.by, Math.sin(q) * 1.5, rand(0.4, 1.8), Math.abs(Math.cos(q)) * 1.2 + 0.3); } }
-  // 빈자리 채우기: 가까이 있는 사람부터 기어오른다
-  if (!(TN.sulk > 0) && (G.state === 'play' || G.state === 'ending' || G.state === 'end')) for (const s of TN.slots) {
-    if (s.by || s.need > G.kills) continue;
-    if (s.kind === 'tower' && s.lv && !TN.slots.some((q) => q.kind === 'tower' && q.lv === s.lv - 1 && q.by && q.by.st === 'ride')) continue;
-    let best = null, bd = 1.05; for (const t of TN.list) if (!t.slot && t.st === 'run' && t.cd <= 0) { const d = Math.hypot(t.x - ME.x, t.z - ME.z); if (d < bd) { bd = d; best = t; } }
-    if (!best) break; s.by = best; best.slot = s; best.st = 'climb'; best.t = 0; best.fx = best.x; best.fy = best.y; best.fz = best.z; tinyPip(4, screenPan(ME.x, ME.z), 0.7); break;
-  }
-  // 많이 휘청이면 맨 위 사람이 떨어진다
-  TN.fallT -= dt; const tilt = Math.hypot(TN.sx, TN.sz);
-  if (tilt > 0.42 && TN.fallT <= 0) { let top = null; for (const s of TN.slots) if (s.kind === 'tower' && s.by && s.by.st === 'ride' && (!top || s.lv > top.lv)) top = s; if (top && top.lv >= 2) { TN.fallT = 0.5; const t = top.by; tinyLetGo(t, TN.sx * 5 + ME.vx, 1.4, TN.sz * 5 + ME.vz); } }
-  const L = TN.list, n = L.length; let k = 0;
-  for (let a = 0; a < n; a++) {
-    const t = L[a]; t.t += dt; if (t.cd > 0) t.cd -= dt;
-    if (t.st === 'ride' || t.st === 'climb') { if (t.st === 'climb' && t.t > 0.42) { t.st = 'ride'; t.t = 0; tinyFace(t, 5); } continue; }
-    const dx = ME.x - t.x, dz = ME.z - t.z, d = Math.hypot(dx, dz) || 0.001;
-    if (t.st === 'daze') { if (t.t > 0.45 + (t.seed % 1) * 0.25) t.st = 'run'; continue; }
-    if (t.st === 'air') {
-      t.vy -= 13 * dt; t.y += t.vy * dt; t.x += t.vx * dt; t.z += t.vz * dt; t.tum += dt * 13;
-      if (t.y <= 0) { t.y = 0; if (t.vy < -1.6) { t.vy *= -0.45; t.vx *= 0.6; t.vz *= 0.6; tinyPip(4, screenPan(t.x, t.z), 0.45); } else { t.st = 'run'; t.vy = t.tum = 0; t.cd = 0.9; } }
-      continue;
-    }
-    // 내가 뛰어가다 건드리면 공처럼 튕긴다
-    if (mv > 1.7 && d < 0.3 && t.cd <= 0) { const s = Math.random() < 0.5 ? 1 : -1; t.st = 'air'; t.t = 0; t.vy = rand(2, 3.2); t.vx = ME.vx * 0.9 + s * ME.vz * 0.35; t.vz = ME.vz * 0.9 - s * ME.vx * 0.35; tinyPip(4, screenPan(t.x, t.z), 0.6); continue; }
-    const R = 0.46 + 0.17 * Math.sqrt(k++), wx = ME.x + Math.sin(t.ang) * R - ME.vx * 0.22 - t.x, wz = ME.z + Math.cos(t.ang) * R * 0.85 - ME.vz * 0.22 - t.z, wd = Math.hypot(wx, wz) || 0.001;
-    const top = 2.5 + clamp(d - 1, 0, 4) * 1.25, sp = Math.min(top, wd * 5) * (G.freeze || TN.sulk > 0 ? 0 : 1);
-    let sx = 0, sz = 0;
-    for (let b = 0; b < n; b++) { if (b === a) continue; const q = L[b]; if (q.slot || q.y > 0.1) continue; const ex = t.x - q.x, ez = t.z - q.z, e2 = ex * ex + ez * ez; if (e2 < 0.044 && e2 > 1e-7) { const e = Math.sqrt(e2), f = (0.21 - e) / 0.21; sx += ex / e * f; sz += ez / e * f; } }
-    if (d < 0.3) { sx -= dx / d * 1.4; sz -= dz / d * 1.4; }
-    t.vx = approach(t.vx, wx / wd * sp + sx * 1.9, 9, dt); t.vz = approach(t.vz, wz / wd * sp + sz * 1.9, 9, dt);
-    t.x += t.vx * dt; t.z += t.vz * dt; if (HOUSE.on) houseCollide(t, 0.12);
-    t.spd = Math.hypot(t.vx, t.vz); t.phase += t.spd * dt * 17;
-    t.yaw = angleApproach(t.yaw, t.spd > 0.7 && d > 0.9 ? Math.atan2(t.vx, t.vz) : Math.atan2(dx, dz), 12, dt);
-    if (d > 15) { const q = Math.atan2(-ME.vx, -ME.vz) + rand(-0.6, 0.6); t.x = ME.x + Math.sin(q) * 7; t.z = ME.z + Math.cos(q) * 7; }
-  }
-  // 조그만 목소리
-  TN.sayT -= dt;
-  if (TN.sayT <= 0 && !G.freeze && !BD.on && (G.state === 'play')) {
-    TN.sayT = rand(0.45, 1.0); const c = L.filter((t) => t.st === 'ride' || t.st === 'run' && Math.hypot(t.x - ME.x, t.z - ME.z) < 4);
-    if (c.length) { const t = pick(c); let on = 0; for (const q of L) if (q.vo && !q.vo.stopped) on++;
-      if (on < 2) t.vo = playVoice(t.voiceKey, { rate: t.vrate, gain: 0.42, pan: screenPan(t.x, t.z), sob: 0.02 });
-      let bs = 0; for (const b of bubbles) if (b.tiny && !b.ending) bs++;
-      if (bs < 3 && !t.bubble) { t.bubble = makeBubble(t, FHLocale.t('친구해주세요…'), null, 'plea', 0.8); t.bubble.tiny = true; t.bubble.el.classList.add('tiny'); } }
-  }
-}
-function tinyRefuse() {
-  TN.sulk = 3; let top = 0; for (const s of TN.slots) if (s.by && s.kind === 'tower') top = Math.max(top, s.lv);
-  for (const s of TN.slots) if (s.by) s.drop = 0.3 + (s.kind === 'tower' ? (top - s.lv) * 0.065 : rand(0.1, 0.35));
-}
-function tinyLetGo(t, vx, vy, vz) { if (t.slot) t.slot.by = null; t.slot = null; t.st = 'air'; t.t = 0; t.x = t.hx; t.y = Math.max(0, t.hy - 0.33); t.z = t.hz; t.vx = vx; t.vy = vy; t.vz = vz; t.cd = 1.2; tinyFace(t, 1); tinyPip(4, screenPan(t.x, t.z), 0.7); }
-function tinyPose(t, o) {
-  o.fill(0); const T = G.t, sd = t.seed; o[P.HY] = C.HIP_Y;
-  if (t.st === 'ride' || t.st === 'climb') {
-    const s = t.slot, k = s.kind;
-    if (k === 'foot') { o[P.LHX] = o[P.RHX] = -1.35; o[P.LHZ] = 0.5; o[P.RHZ] = -0.5; o[P.LKX] = o[P.RKX] = 1.5; o[P.SX] = 0.12; o[P.LSX] = o[P.RSX] = -1.5; o[P.LSY] = -0.55; o[P.RSY] = 0.55; o[P.LEZ] = -0.9; o[P.REZ] = 0.9; o[P.HX] = -0.75; o[P.HZ] = Math.sin(T * 2 + sd) * 0.15; return; }
-    if (k === 'arm' || k === 'ear') { o[P.LSX] = o[P.RSX] = -3.0; o[P.LSZ] = 0.12; o[P.RSZ] = -0.12; o[P.LHX] = Math.sin(T * 9 + sd) * 0.55; o[P.RHX] = -o[P.LHX]; o[P.LKX] = o[P.RKX] = 0.5; o[P.HX] = -0.35; return; }
-    // 탑: 걸터앉는다. 맨 위 사람은 두 팔을 흔든다
-    o[P.LHX] = o[P.RHX] = -1.3; o[P.LHZ] = 0.42; o[P.RHZ] = -0.42; o[P.LKX] = 1.15 + Math.sin(T * 7 + sd) * 0.3; o[P.RKX] = 1.15 - Math.sin(T * 7 + sd) * 0.3; o[P.HX] = 0.1 + Math.sin(T * 3 + sd) * 0.1; o[P.HZ] = Math.sin(T * 2.3 + sd) * 0.18;
-    const top = k !== 'tower' || !TN.slots.some((q) => q.kind === 'tower' && q.lv === s.lv + 1 && q.by && q.by.st === 'ride');
-    if (top) { o[P.LSX] = -2.7 + Math.sin(T * 11 + sd) * 0.35; o[P.RSX] = -2.7 - Math.sin(T * 11 + sd) * 0.35; o[P.LSZ] = 0.35; o[P.RSZ] = -0.35; }
-    else { o[P.LSX] = o[P.RSX] = -2.75; o[P.LSZ] = 0.28; o[P.RSZ] = -0.28; o[P.LEZ] = -0.5; o[P.REZ] = 0.5; }   // 위에 앉은 사람 다리를 잡는다
-    return;
-  }
-  if (t.st === 'daze') { o[P.HW] = Math.sin(t.t * 14) * 0.6; o[P.LSX] = o[P.RSX] = -0.9; o[P.LEX] = o[P.REX] = -0.9; o[P.HX] = 0.25; return; }
-  if (t.st === 'air') { o[P.LSX] = o[P.RSX] = -1.6; o[P.LSZ] = 1.2; o[P.RSZ] = -1.2; o[P.LHX] = o[P.RHX] = -0.9; o[P.LKX] = o[P.RKX] = 1.2; return; }
-  if (TN.sulk > 0 || t.bd) { o[P.HX] = 0.6; o[P.SX] = 0.22; o[P.LSX] = o[P.RSX] = -0.12; o[P.LSZ] = 0.06; o[P.RSZ] = -0.06; t.hop = 0; return; }   // 시무룩
-  const g = clamp(t.spd / 1.6, 0, 1), s = Math.sin(t.phase), c = Math.cos(t.phase), beg = 1 - clamp(t.spd / 1.1, 0, 1), hop = Math.max(0, Math.sin(T * 9 + sd));
-  o[P.HY] = C.HIP_Y - Math.abs(c) * 0.05 * g; o[P.SX] = 0.3 * g - 0.12 * beg; o[P.LHX] = -s * 1.0 * g; o[P.RHX] = s * 1.0 * g; o[P.LKX] = Math.max(0, c) * 1.3 * g + 0.05; o[P.RKX] = Math.max(0, -c) * 1.3 * g + 0.05;
-  o[P.LSX] = lerp(-1.7 + s * 0.3, -2.75 + Math.sin(T * 13 + sd) * 0.25, beg); o[P.RSX] = lerp(-1.7 - s * 0.3, -2.75 - Math.sin(T * 13 + sd) * 0.25, beg); o[P.LSZ] = lerp(0.12, 0.3, beg); o[P.RSZ] = -o[P.LSZ];
-  o[P.HX] = -0.35 * g - 0.7 * beg; o[P.RR] = s * 0.16 * g; t.hop = hop * 0.09 * beg;
-}
-function tinySlotMatrix(s, out) {   // 매달린 자리의 자리·방향 (크기는 뼈대 쪽에서)
-  const S = TN.S;
-  if (s.kind === 'foot') { const N = s.side > 0 ? MR.knL : MR.knR; _tv.set(0, -0.25, 0.135).applyMatrix4(N.matrixWorld); _tq.setFromRotationMatrix(MR.root.matrixWorld).multiply(_tq2.setFromAxisAngle(_up, Math.PI)); _tv.y = Math.max(0.055, _tv.y + 0.02) - (C.HIP_Y - 0.12) * S; }
-  else if (s.kind === 'ear') { _tv.set(s.side * (M.HEAD_R + 0.035), M.HEAD_UP - 0.05, 0.03).applyMatrix4(MR.neck.matrixWorld); _tq.setFromEuler(_te.set(-TN.sz * 0.8, s.side * 0.35, TN.sx * 0.8 + s.side * 0.12 + Math.sin(G.t * 5 + s.side) * 0.06)); _tv.add(_tv2.set(0, -1.24 * S, 0).applyQuaternion(_tq)); }
-  else if (s.kind === 'arm') { const N = s.side > 0 ? MR.elL : MR.elR; _tv.set(0, -0.1, 0).applyMatrix4(N.matrixWorld); _tq.setFromEuler(_te.set(-TN.sz * 0.9, s.side * 0.5, TN.sx * 0.9)); _tv.y -= 0.05; _tv.add(_tv2.set(0, -1.24 * S, 0).applyQuaternion(_tq)); }
-  else {   // 머리 위 탑: 위로 갈수록 더 휜다
-    _tv.set(0, M.HEAD_UP + M.HEAD_R * 0.98, 0).applyMatrix4(MR.neck.matrixWorld); const H = (0.42 + 0.562 * TN.HS + 0.08) * S;
-    for (let l = 0; ; l++) { const w = 0.35 + l * 0.16, wob = Math.sin(G.t * 3.1 - l * 0.7) * 0.02 * (l + 1); _tq.setFromEuler(_te.set(clamp(TN.sz * w, -1, 1), Math.sin(l * 2.4) * 0.35, clamp(-TN.sx * w, -1, 1) + wob)); if (l === s.lv) break; _tv.add(_tv2.set(0, H, 0).applyQuaternion(_tq)); }
-    _tv.add(_tv2.set(0, -(C.HIP_Y - 0.1) * S, 0).applyQuaternion(_tq));
-  }
-  return out.compose(_tv, _tq, _t1);
+function tinySit(t, dt) {
+  const o = t.pose, lean = Math.sin(t.seed);
+  t.t += dt;
+  // 다리부터 펴고 양손을 뒤로 짚는다. 발이 바닥을 뚫지 않도록 무릎 위치에 맞춰 골반을 내린다.
+  const u = clamp(t.t / 0.26, 0, 1), k = easeInOutSine(u);
+  const hip = lerp(-0.2, -1.81, k), knee = lerp(0.35, 0.60, k);
+  o.fill(0);
+  o[P.HY] = 0.087 + C.THIGH * Math.cos(hip) + C.SHIN * Math.cos(hip + knee);
+  o[P.LHX] = o[P.RHX] = hip; o[P.LKX] = o[P.RKX] = knee;
+  o[P.LHZ] = 0.13 + k * 0.13; o[P.RHZ] = -o[P.LHZ];
+  o[P.SX] = -0.16 - 0.12 * Math.sin(u * Math.PI);
+  o[P.LSX] = o[P.RSX] = lerp(-2.2, 0.38, easeInOutSine(Math.min(1, u * 1.25)));
+  o[P.LEX] = o[P.REX] = lerp(-0.40, -0.13, k);
+  o[P.LSZ] = lerp(0.45, 0.13, k); o[P.RSZ] = -o[P.LSZ];
+  o[P.HX] = lerp(-0.2, 0.38 + lean * 0.065, k) + Math.sin(clamp((t.t - 0.17) / 0.22, 0, 1) * Math.PI) * 0.21;
+  o[P.HZ] = lean * k * 0.12;
+  if (t.t >= 0.39) { t.st = 'sit'; TN.settling--; }
 }
 function tinyAnimate(dt) {
-  const set = TN.set; if (!TN.list.length) return;
+  // 앉는 동작이 끝나면 파티 전환이나 새 피격 때까지 뼈대 계산과 GPU 전송을 모두 쉰다.
+  if (!TN.settling && TN.party === BD.on) return;
+  TN.party = BD.on;
+  const set = TN.set;
+  CR.root.scale.setScalar(TN.S); CR.neck.scale.setScalar(TN.HS);
   for (const t of TN.list) {
-    if (!BD.on) t.bd = false; else if (!t.bd) { for (const part of set.parts) part.m.setMatrixAt(t.i, _zeroM); continue; }   // 생일파티 동안에는 거기서 쪼그라든 사람만
-    tinyPose(t, t.tgt); for (let i = 0; i < NPOSE; i++) t.pose[i] = approach(t.pose[i], t.tgt[i], 22, dt);
-    const S = TN.S, pop = t.st === 'climb' ? 1 + 0.12 * Math.sin(clamp(t.t / 0.42, 0, 1) * Math.PI) : 1; CR.root.scale.setScalar(S * pop); CR.neck.scale.setScalar(TN.HS);
-    if (t.slot) {
-      const m = tinySlotMatrix(t.slot, t.slot.m);
-      if (t.st === 'climb') { const k = easeInOutSine(clamp(t.t / 0.42, 0, 1)); m.decompose(_tv, _tq, _t1); _tv.set(lerp(t.fx, _tv.x, k), lerp(t.fy, _tv.y, k) + Math.sin(k * Math.PI) * 0.35, lerp(t.fz, _tv.z, k)); m.compose(_tv, _tq2.setFromAxisAngle(_up, t.yaw).slerp(_tq, k), _t1.set(1, 1, 1)); }
-      t.pose[P.LIFT] = t.pose[P.RP] = 0; applyRig(CR, t.pose, 0, 0, 0);
-      for (const part of set.parts) part.m.setMatrixAt(t.i, _tm.multiplyMatrices(m, CR[part.node].matrixWorld));
-      _tv.set(0, C.HEAD_UP + 0.25, 0).applyMatrix4(CR.neck.matrixWorld).applyMatrix4(m); t.hx = t.x = _tv.x; t.hy = _tv.y; t.hz = t.z = _tv.z;
-    } else {
-      t.pose[P.LIFT] = t.y + t.hop; t.pose[P.RP] = t.st === 'air' ? t.tum : 0; if (t.st !== 'run') t.hop = 0; applyRig(CR, t.pose, t.x, t.z, t.yaw);
-      for (const part of set.parts) part.m.setMatrixAt(t.i, CR[part.node].matrixWorld);
-      t.hx = t.x; t.hy = t.y + 0.42; t.hz = t.z;
+    if (!BD.on) t.bd = false;
+    const hidden = BD.on && !t.bd;
+    if (t.st === 'sit' && t.hidden === hidden) continue;
+    t.hidden = hidden;
+    if (t.st !== 'sit') tinySit(t, dt);
+    if (!hidden) applyRig(CR, t.pose, t.x, t.z, t.yaw);
+    for (const part of set.parts) {
+      part.m.setMatrixAt(t.i, hidden ? _zeroM : CR[part.node].matrixWorld);
+      const a = part.m.instanceMatrix;
+      a.addUpdateRange(t.i * 16, 16); a.needsUpdate = true;
     }
-    if (t.st !== 'ride' && t.st !== 'air') tinyFace(t, t.vo && !t.vo.stopped && Math.sin(G.t * 24 + t.seed) > -0.2 ? 1 : 0);
   }
   CR.root.scale.setScalar(1); CR.neck.scale.setScalar(1);
-  for (const part of set.parts) { const a = part.m.instanceMatrix; a.clearUpdateRanges(); a.addUpdateRange(0, Math.max(1, TN.high) * 16); a.needsUpdate = true; }
 }
 
 // ───────────────────────── 군중 움직임 ─────────────────────────
@@ -6429,7 +6348,7 @@ function camEndTarget(pos, look, k) {
     return;
   }
   look.set(ME.x, TN ? 1.36 : 1.18, ME.z);
-  const back = (VW / VH < 0.8 ? lerp(3.3, 2.5, k) : lerp(2.7, 2.0, k)) * (TN ? 1.32 : 1);   // 한국판: 머리 위 탑까지 보이게 조금 물러선다
+  const back = (VW / VH < 0.8 ? lerp(3.3, 2.5, k) : lerp(2.7, 2.0, k)) * (TN ? 1.32 : 1);   // 한국판의 기존 엔딩 구도 유지
   pos.set(ME.x + lerp(0.5, 0.25, k), lerp(1.55, 1.42, k) + (TN ? 0.16 : 0), ME.z + back);
 }
 const _cp = new THREE.Vector3(), _cl = new THREE.Vector3(), _cp2 = new THREE.Vector3(), _cl2 = new THREE.Vector3();
@@ -9825,7 +9744,6 @@ function startEnding() {
       playVoice('p_no', { gain: 1.0, verb: 0.12 });
       const b = makeBubble(ME, FHLocale.t('싫어.'), null, 'big refusal', 1.5);
       b.instant = true;
-      if (TN) tinyRefuse();
     }],
     [TN ? 5.9 : 4.9, () => { clearBubbles(); hideSub(); showResult(); }],
   ]);
@@ -9922,17 +9840,17 @@ function siteAppear(s, dx, dz) {
   roomPreload(s);
 }
 // 들어갈 때 새로 받을 것이 없게 실내 페이지와 거기서 부르는 파일을 전부 미리 받아 둔다. 실내 페이지가 부르는 주소와 글자까지 같아야 한다.
-const ROOM_SHARED = ['./three.module.min.js', './sfx-bank.js', './stage-link.js?sites=1', './lang.js?v=kr1', '/arcade/region.js'];
+const ROOM_SHARED = ['./three.module.min.js', './sfx-bank.js', './stage-link.js?sites=1', './lang.js?v=kr2', '/arcade/region.js'];
 const ROOM_FILES = {
-  gosiwon: ['./room-touch.js?v=tap4', './room-guide.js?v=2', './gl-guard.js', './lang.css'],
-  jjimjil: ['./room-touch.js?v=tap4', './room-guide.js?v=2', './gl-guard.js', './lang.css', './rocket-model.js?v=2'],
-  esteem: ['./esteem.js?v=kr1', './esteem-plaza.js?v=kr1', './room-touch.js?v=tap4', './room-voice.json', './gl-guard.js', './lang.css'],
+  gosiwon: ['./room-touch.js?v=pan7', './room-guide.js?v=3', './gl-guard.js', './lang.css'],
+  jjimjil: ['./room-touch.js?v=pan7', './room-guide.js?v=3', './gl-guard.js', './lang.css', './rocket-model.js?v=2'],
+  esteem: ['./esteem.js?v=pan7', './esteem-plaza.js?v=kr1', './room-touch.js?v=pan7', './room-voice.json', './gl-guard.js', './lang.css'],
 };
 const roomAsked = new Set();
 function roomPreload(s) {
   if (roomAsked.has(s.key)) return;
   roomAsked.add(s.key);
-  for (const url of ['./' + s.key + '.html' + location.search, ...ROOM_FILES[s.key], ...ROOM_SHARED, ...(TN ? ['./tiny-room.js?v=1'] : [])]) fileAhead(url);
+  for (const url of ['./' + s.key + '.html' + location.search, ...ROOM_FILES[s.key], ...ROOM_SHARED, ...(TN ? ['./tiny-room.js?v=sit2'] : [])]) fileAhead(url);
 }
 function fileAhead(url, tries = 0) {
   const again = () => { if (tries < 4) setTimeout(() => fileAhead(url, tries + 1), 2000 * 2 ** tries); };
@@ -10101,7 +10019,6 @@ function setupReturn(L) {
   if (m.streetPal && hasPair()) joinStreet(m.streetPal);
   GUARD.bear = Math.PI;
   placeWaitingCrowd(18 + 4 * saved.length);
-  if (TN) tinyCrew(Math.min(48, Math.round(G.kills * 0.5)));
   // 들어가기 전 바닥에 남아 있던 무기는 문 앞에 다시 놓임
   const lk = Array.isArray(m.loot) ? m.loot.filter((k) => k === 'sg' || k === 'tube' || k === 'bat').slice(0, 6) : [];
   lk.forEach((kind, i) => lootPlace(kind, ME.x + (i % 2 ? -1 : 1) * rand(0.7, 1.5), ME.z + rand(1.7, 2.5)));
@@ -10190,7 +10107,6 @@ function simulate(dt) {
   meSim(dt);
   if (!BD.on) { houseUpdate(dt); updateItems(dt); }
   crowdSim(dt);
-  if (TN) tinySim(dt);
   bdaySim(dt);
   if (!BD.on) bdayCheckReady();
   if (G.state !== 'back' && G.state !== 'enter') { lootSim(dt); allySim(dt); }
@@ -10252,7 +10168,7 @@ function frame(now) {
 }
 const QSTEPS = [
   () => setPR(1.5),
-  () => { if (!CA.parts[0].m.castShadow) return false; for (const part of CA.parts) part.m.castShadow = false; return true; },
+  () => { if (!CA.parts[0].m.castShadow) return false; for (const part of CA.parts) part.m.castShadow = false; if (TN) for (const part of TN.set.parts) part.m.castShadow = false; return true; },
   () => setPR(1.25),
   () => setPR(1),
   () => { if (!CD.parts[0].o.visible) return false; for (const part of CD.parts) part.o.visible = false; return true; },

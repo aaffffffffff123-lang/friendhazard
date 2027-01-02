@@ -3,7 +3,7 @@
 // 계단실은 층마다 두 번 꺾어 도는 진짜 계단이고, 사람들은 나를 보면 달려든다. 옥상에서는 맨눈과 조준경을 오가며
 // 광장에서 정신건강한 사람에게 달려드는 사람들을 쏜다. 나를 알아본 사람은 건물로 뛰어 들어와 옥상 문으로 올라온다.
 // 광장 풍경과 세 사람을 구해 내는 장면은 esteem-plaza.js 에 있다.
-import { bindRoomTouch, makeTapAim, makeFollow, tapButton } from './room-touch.js?v=tap4';
+import { bindRoomTouch, bindRoomOptions, makeTapAim, tapButton } from './room-touch.js?v=pan7';
 import { makeSfxBank, makeSweeper, recordLoop, glide, softCeiling, makeLagWatch } from './sfx-bank.js';
 import { glGuard } from './gl-guard.js';
 import { makePlaza } from './esteem-plaza.js?v=kr1';
@@ -2316,7 +2316,7 @@ function deckDoorTick(dt) {
 // ───────────────────────── 나 ─────────────────────────
 const EYE = 1.36;
 const PL = { x: 0, z: 0, y: 0, eye: EYE, s: 0, yaw: 0, pitch: 0, vx: 0, vz: 0, r: 0.27, stepAcc: 0, bob: 0, bobAmt: 0, kick: 0, kickYaw: 0, shake: 0, clingers: [], pressure: 0, grace: 0, lastYaw: 0, lastPitch: 0, run: 0, running: false, runBlock: 0 };
-const INPUT = { mx: 0, mz: 0, keys: { x: 0, z: 0 }, stick: { x: 0, z: 0 }, fire: false, trigger: false, tapFire: false, lookIdle: 0, run: false, stickRun: false };
+const INPUT = { mx: 0, mz: 0, keys: { x: 0, z: 0 }, stick: { x: 0, z: 0 }, fire: false, trigger: false, tapFire: false, run: false, stickRun: false };
 function playerReset(x, z, y, yaw = 0) {
   Object.assign(PL, { x, z, y, yaw, pitch: 0, vx: 0, vz: 0, stepAcc: 0, bob: 0, bobAmt: 0, kick: 0, kickYaw: 0, shake: 0, pressure: 0, grace: 0, run: 0, running: false, runBlock: 0, lastYaw: yaw, lastPitch: 0 });
   PL.clingers.length = 0;
@@ -2357,16 +2357,6 @@ function playerMove(dt, canMove) {
   PL.stepAcc += moved;
   if (PL.stepAcc > (PL.running ? 0.84 : 0.66)) { PL.stepAcc = 0; sfxStep('tile', 0.62 * (PL.running ? 1.3 : 1)); }
 }
-// 걸어가는 쪽이 오르막이면 위를, 내리막이면 아래를 본다 (휴대폰에서 걷는 동안에만 천천히)
-function restPitch() {
-  const d = downhill(PL.x, PL.z);
-  if (AREA !== 'stairs') return -0.04;
-  const f = -Math.cos(PL.yaw);
-  if (d) return -d * f * 0.27;
-  // 층계참에서 계단 쪽을 보고 있으면 미리 조금 올려다본다
-  return -0.02;
-}
-
 // ── 조준경 ──
 // 0 맨눈, 1·2 배율. 라이플을 들었을 때만. span: 광장 한가운데(33m)에서 화면 짧은 쪽에 들어오는 너비(m)
 const SC = { z: 0, k: 0, lean: 0, spans: [0, 9.2, 4.4], fov: 20, base: 64, sens: 1, rec: 0, recT: 9, mem: null, last: 1 };
@@ -2728,7 +2718,6 @@ function shootPistol(h) {
   applyCamera(0); // 직전 렌더 뒤에 들어온 조준 입력도 이번 발에 반영한다.
   const arm = VM.arms[h];
   arm.rec = 1; arm.flashT = 0.055; arm.slideT = 0.09;
-  if (TN) TN.kick();
   arm.flash.material.rotation = rand(0, TAU); const fs = rand(0.085, 0.12); arm.flash.scale.set(fs, fs, 1);
   sfxPistol(h ? -0.25 : 0.25);
   PL.kick += 0.026; PL.kickYaw += rand(-0.006, 0.006);
@@ -2736,7 +2725,7 @@ function shootPistol(h) {
   aimRay((0.006 + WEP.bloom + (moving ? 0.012 : 0)) * (TAP.on ? 0.4 : 1));
   WEP.bloom = Math.min(0.05, WEP.bloom + 0.014);
   const wt = reachT(); rayPeople(_ro, _rd, wt);
-  if (TN && TN.shot(_ro, _rd, HIT.p ? HIT.t : wt, 1.1, IS_TOUCH ? 0.05 : 0)) { /* 조그만 사람이 맞고 튄다 */ } else if (HIT.p) {
+  if (HIT.p) {
     const p = HIT.p, t = HIT.t, hx = _ro.x + _rd.x * t, hy = _ro.y + _rd.y * t, hz = _ro.z + _rd.z * t;
     if (p.far) farHit(p, HIT.part, hx, hy, hz, _rd.x, _rd.z, 0.8, HIT.part === 'head' ? 100 : 50);
     else hurtPerson(p, HIT.part === 'head' ? 100 : HIT.part === 'body' ? 50 : 34, HIT.part, _rd.x, _rd.z, hx, hy, hz, 1.1, 'pistol');
@@ -2752,7 +2741,6 @@ function shootRifle() {
   applyCamera(0);
   const s = VM.rifle, sc = scoped();
   s.rec = 1; s.flashT = 0.07; s.boltT = BOLT; s.flash.material.rotation = rand(0, TAU);
-  if (TN) TN.kick(2);
   sfxRifle(); sfxBolt(0.17);
   if (!sc) { PL.kick += 0.075; PL.shake = Math.max(PL.shake, 0.6); }
   SC.recT = 0; SC.side = Math.random() < 0.5 ? -1 : 1;
@@ -2778,7 +2766,6 @@ function shootRifle() {
     if (first) n += farBlast(bx, bz, BLAST, line.map((q) => q[1]));
     n += farBlast(gx, gz, 0.62, []);
     farImpact(gx, gz, !!first);
-    if (TNP) TNP.burst(gx, gz, 1.1);
     tracer(at);
   } else if (!first) wallMark(1.8);
   if (n) multiKill(n);
@@ -3027,16 +3014,12 @@ function dropMags() {
 
 // ───────────────────────── 게임 상태 ─────────────────────────
 const G = { state: 'title', t: 0, playT: 0, kills: 0, overT: 0, exitT: 0, heartT: 0, ease: 0.4, saved: 0, slow: 1, slowT: 0 };
-// 한국판: 물에 젖은 사람은 쪼그라들어 따라다니고 매달린다 (tiny-room.js). 원본에서는 만들지 않는다.
+// 한국판: 물에 젖은 사람은 쪼그라들어 그 자리에 주저앉는다 (tiny-room.js). 원본에서는 만들지 않는다.
 const TN = TNS ? FHTiny.room({
-  THREE, PL, G, VM, camera, vmCamera, P, NPOSE, C, CR, CA, applyRig, FACE_OFF, PART_DEFS, live, CROWD_GEO, CROWD_COLORS, G3, headGeo, mergeGeos, noisify, OUTLINE, GRAD, losClear, playVoice, panOf, bank, outChain, inView,
-  mat: crowdMat, headMat: crowdHeadMat, out: OUT_LIT, faceTex: TEX.face, parent: NEAR, linkKills: LINK_KILLS, voices: [...F_KEYS_F, ...F_KEYS_M], snd: TNS, ac: () => ac, ok, muted: () => MUTED && !OFFLINE, rockets: [],
-  floorAt: stepAt, collide: collideCircle, face: setFace, busy: () => WEP.switchT > 0 || WEP.stabT > 0 || PL.clingers.length > 0 || SC.z > 0,
+  THREE, PL, P, NPOSE, C, CR, CA, applyRig, FACE_OFF, PART_DEFS, live, CROWD_GEO, G3, headGeo, mergeGeos, noisify, playVoice, panOf, bank, outChain,
+  mat: crowdMat, headMat: crowdHeadMat, out: OUT_LIT, parent: NEAR, snd: TNS, ac: () => ac, ok, muted: () => MUTED && !OFFLINE,
+  floorAt: stepAt, collide: collideCircle, face: setFace,
   drop: (x, y, z, vx, vy, vz, r) => NPT.add(0, x, y, z, vx, vy, vz, r, 0x62bff5), puddle: (x, y, z, s) => { if (!downhill(x, z)) NDEC.add(x, stepAt(x, z, y), z, 0, 1, 0, s, 3, { grow: 0.7 }); },
-  lens: () => scoped() ? scopeR() / VH * 2 : 0,
-  arm: () => scoped() ? null : WEP.cur === 'pistol' ? { g: VM.arms[1].g, o: [-0.004, -0.112, 0.05], d: [-0.3, -0.62, 0.72], s: [0, 0.112, -0.028] } : { g: VM.rifle.g, o: [-0.022, -0.092, -0.3], d: [-0.42, -0.55, 0.72], s: [0, 0.036, -0.32] },
-  seat: (k) => scoped() ? null : WEP.cur === 'pistol' ? (k > 1 ? { g: VM.arms[3 - k].g, x: k === 2 ? 0.024 : -0.024, y: -0.11, z: 0.135, yaw: k === 2 ? 0.5 : -0.5, s: 1.05 } : { g: VM.arms[k].g, x: 0, y: k === 0 && VM.knife.visible ? 0.03 : 0.112, z: k === 0 && VM.knife.visible ? 0.01 : -0.028, yaw: k ? 0.3 : -0.3 })
-    : [{ g: VM.rifle.g, x: 0, y: 0.036, z: -0.5, yaw: -0.4, s: 1.1 }, { g: VM.rifle.g, x: 0, y: 0.128, z: -0.06, yaw: -0.4, s: 1.05 }, null][k],
 }) : null;
 const TNP = TN ? FHTiny.plaza({ C, CR, P, NPOSE, PART_DEFS, applyRig, GX: PZA.guestX, PL, panOf, pip: TN.pip, now: () => G.t, drop: (x, y, z, vx, vy, vz) => FPT.add(0, x, y, z, vx, vy, vz, rand(0.03, 0.07), 0x62bff5), puddle: (x, z, s) => FDEC.add(x, 0, z, 0, 1, 0, s, 3, { grow: 0.8 }) }) : null;
 // 게임 시간 기준 예약 (멈춤 동안에는 안 흐름)
@@ -3486,7 +3469,6 @@ function enterStairs() {
   const c = WEP.pistol; c.res = Math.max(c.res, 27); hudAmmo(false);
   doorsReset(); entReset(); { const d = DOORS[FLOORS]; d.a = 1; doorSet(d, 0, 5); }
   playerReset(DOOR_X, ZS - 0.62, ROOF_Y, 0); PL.pitch = -0.12; PL.grace = 1.1;
-  if (TN) { TN.settle(); TN.arrive(14); }
   ST.cue.clear(); ST.acc = -1.2; Object.assign(DN, { t: 0, s0: PL.s, smin: PL.s, amb: 0 });
   // 문을 열자마자: 바로 아래 계단을 한 줄로 뛰어 올라오는 사람들
   for (const e of [2.4, 3.4, 4.5, 5.9, 7.3].slice(0, few(5))) {
@@ -3664,7 +3646,7 @@ function keepOut(p) {
 }
 function farTick(dt) {
   FAR.t += dt;
-  if (TNP) TNP.tick(dt, G.state === 'watch' ? GX[RS.j] : 0);
+  if (TNP) TNP.tick(dt);
   const L = FAR.list, left = [0, 1, 2].filter(open);
   let alive = 0; for (const p of L) if (p.state !== 'dying') alive++;
   FAR.inT -= dt; if (alive < FAR.want && FAR.inT <= 0) { farEnter(); FAR.inT = alive < FAR.want * 0.7 ? 0.1 : 0.22; }
@@ -3881,7 +3863,7 @@ function enterRoof() {
   const c = WEP.pistol; c.res = Math.max(c.res, 27); hudAmmo(false);   // 옥상에서 빈 총으로 시작하지 않게
   { const a = LEVEL.ammo[0]; a.x = DK.x - 2.4; a.z = DK.z - 0.45; a.y = PZA.ROOF.y; a.taken = false; ammoPlace(a); }
   playerReset(DK.x, DK.z - 0.5, PZA.ROOF.y, 0.14); PL.grace = 1; DK.a = 1; DK.target = 0; DK.speed = 5; DK.next = 0;
-  if (TN) { TN.settle(); TN.arrive(12); TNP.clear(); }
+  if (TNP) TNP.clear();
   farReset(); G.state = 'play'; G.roofT = 0; $('hudS').hidden = false; hudSaved();
   applyCamera(0); windStart(); fadeFrom(0.7);
 }
@@ -4024,7 +4006,6 @@ function overTick(dt) {
     G.said = true;
     const say = $('say'); say.hidden = false; say.classList.remove('go'); void say.offsetWidth; say.classList.add('go');
     playVoice('p_no', { gain: 1.0, verb: 0.2 });
-    if (TN) TN.refuse();
   }
   if (G.overT > G.sweepEnd + (TN ? 2.9 : 1.7) && !G.ending) { G.ending = true; fadeTo('#ffffff', 0.8, showResult); }
 }
@@ -4065,7 +4046,8 @@ const GUIDE = (() => {
   tri(F[0], F[1], F[2], fill); tri(F[0], F[2], F[3], fill); tri(F[0], F[3], F[4], fill); tri(F[0], F[4], F[5], fill);
   for (let i = 0; i < n; i++) { const j = (i + 1) % n; tri(O[i], O[j], F[j], ink); tri(O[i], F[j], F[i], ink); }
   const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); geo.computeBoundingSphere();
-  const m = new THREE.InstancedMesh(geo, new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 }), 18); m.frustumCulled = false; m.count = 0; NEAR.add(m);
+  let floorEnabled = true;
+  const m = new THREE.InstancedMesh(geo, new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide, transparent: true, opacity: 0.55, depthWrite: false, forceSinglePass: true, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 }), 18); m.frustumCulled = false; m.count = 0; NEAR.add(m);
   const SP = 0.9, box = $('obj'), num = box.querySelector('b'), S = { flow: 0, shown: false, cls: '', m: -1, x: 0, y: 0, z: 0, has: false, key: '', side: false, dim: false };
   const q = new THREE.Quaternion(), e = new THREE.Euler(0, 0, 0, 'YXZ'), o = { x: 0, z: 0, y: 0, dx: 0, dz: 0, up: 0 };
   function hide() { m.count = 0; if (S.shown) { S.shown = false; box.hidden = true; } S.has = false; S.key = ''; }
@@ -4099,7 +4081,7 @@ const GUIDE = (() => {
       };
       if (total < 0.8) { hide(); return; }
       const far = Math.min(total, 11), k0 = Math.ceil((1.3 - S.flow - total) / SP);
-      for (let k = k0; c < 17; k++) {
+      for (let k = k0; floorEnabled && c < 17; k++) {
         const s = k * SP + S.flow + total; if (s > far - 0.1) break;
         at(s); const y = floorAt(o.x, o.z, o.y) + 0.035, sc = smooth(1.3, 2, s) * (1 - smooth(far - 2.2, far, s) * (far < total ? 1 : 0.6)); if (sc < 0.03) continue;
         lay(c++, o.x, y, o.z, Math.atan2(-o.dx, -o.dz), o.up ? (down ? -SLOPE_A : SLOPE_A) : 0, sc);
@@ -4112,12 +4094,15 @@ const GUIDE = (() => {
       if (!WEP.hasRifle) { gx = PZA.ROOF.x; gz = PZA.ROOF.z + 0.68; gy = 1.6; key = 'gun'; } else if (G.saved === 3) { gx = DK.x; gz = DK.z; gy = 2.1; key = 'exit'; } else { hide(); return; }
       const dx = gx - PL.x, dz = gz - PL.z, L = Math.hypot(dx, dz); if (L < 1.2) { hide(); return; }
       const ux = dx / L, uz = dz / L, end = L - (key === 'gun' ? 1.2 : 0.6);
-      for (let k = 0; c < 17; k++) { const s = 1.3 + k * SP + S.flow; if (s > end) break; lay(c++, PL.x + ux * s, PZA.ROOF.y + 0.035, PL.z + uz * s, Math.atan2(-ux, -uz), 0, smooth(1.3, 2, s)); }
+      for (let k = 0; floorEnabled && c < 17; k++) { const s = 1.3 + k * SP + S.flow; if (s > end) break; lay(c++, PL.x + ux * s, PZA.ROOF.y + 0.035, PL.z + uz * s, Math.atan2(-ux, -uz), 0, smooth(1.3, 2, s)); }
       pin(dt, gx, PZA.ROOF.y + gy, gz, key, true, Math.max(1, Math.round(L)));
     }
-    m.count = c; m.instanceMatrix.needsUpdate = true;
+    m.count = c;
+    if (c) m.instanceMatrix.needsUpdate = true;
   }
-  return { update, reset: hide, S, m };
+  return { update, reset: hide, S, m,
+    setFloor(on) { floorEnabled = m.visible = on; if (!on) m.count = 0; }
+  };
 })();
 
 // ── 화면 위 글자 ──
@@ -4468,7 +4453,7 @@ function resetWorld() {
   FAR.list.length = 0; FAR.pop.length = 0; PZA.rescued.fill(false); PZA.rifle.visible = true; DK.a = DK.target = 0;
   Object.assign(G, { t: 0, playT: 0, kills: 0, overT: 0, exitT: 0, heartT: 0, chorusT: 0, ease: EASE0, ending: false, sweep: [], said: false, saved: 0, slow: 1, slowT: 0, roofT: 0 }); RS.wait = 0;
   playerReset(-1.3, 3.55, 0, 0); weaponsReset(); SC.lean = 0;
-  if (TN) { TN.arrive(3 + LINK_KILLS * 0.2); TNP.clear(); }
+  if (TNP) TNP.clear();
   GUIDE.reset();
   lastKills = -1;
   for (const id of ['swap', 'say', 'result', 'hudS']) $(id).hidden = true;
@@ -4555,6 +4540,7 @@ $('pauseBtn').addEventListener('click', () => { if (canPause()) setPaused(true);
 // 걸으면서도 (다른 손가락이 화면에 닿아 있어도) 눌리게
 tapButton($('pauseBtn'), () => { if (canPause()) setPaused(true); });
 tapButton($('resume'), resumePlay);
+const getContinuous = bindRoomOptions(store, GUIDE);
 const sensEl = $('sens'), sensVal = $('sensVal');
 sensEl.value = SENS; sensVal.textContent = SENS.toFixed(2);
 sensEl.addEventListener('input', () => { SENS = +sensEl.value; sensVal.textContent = SENS.toFixed(2); store.set('fh_room_sens', SENS); });
@@ -4642,7 +4628,7 @@ const TAP = makeTapAim({
 });
 const releaseTouch = bindRoomTouch({
   canvas, stickEl: $('stick'), fireEl: $('fire'), input: INPUT, player: PL,
-  getSensitivity: () => SENS * SC.sens, onTouch: () => setTouch(true), xhairEl: $('xhair'), aiming: () => SC.z > 0,
+  getContinuous, getSensitivity: () => SENS * SC.sens, onTouch: () => setTouch(true), xhairEl: $('xhair'), aiming: () => SC.z > 0,
   skipIntro: () => { if (G.state !== 'door') return false; skipDoor(); return true; },
   canPlay: () => G.state === 'play' && !PAUSED, fireNow: tryFire, tap: TAP,
 });
@@ -4678,38 +4664,6 @@ function turnTick(dt) {
   PL.yaw = QT.from + QT.turn * k; if (QT.p1 !== null) PL.pitch = lerp(QT.p0, QT.p1, k);
   if (QT.t === 0 && QT.z) zoomSet(QT.z);
 }
-// 앞으로 걷기만 해도 화면이 계단을 따라 같이 돈다 (고시원·찜질방의 모퉁이와 같은 코드, room-touch.js).
-// 바닥 화살표와 같은 길이고, 되돌아 걸으면 되돌아가는 길을 따라간다
-let wayDir = 0, wayT = 0, wayC = -1;
-const laneOff = (d) => { laneAt(d, _ln); return Math.abs(wrapAngle(Math.atan2(PL.x - _ln.x, PL.z - _ln.z) - PL.yaw)); };
-// 손으로 탄약 쪽을 보고 걸어가는 중이면 주울 때까지 화면을 돌리지 않는다
-function toAmmo() {
-  for (const a of LEVEL.ammo) {
-    if (a.taken || Math.abs(a.y - PL.y) > 1.6) continue;
-    const dx = PL.x - a.x, dz = PL.z - a.z, d = Math.hypot(dx, dz);
-    if (d < 5 && Math.abs(wrapAngle(Math.atan2(dx, dz) - PL.yaw)) < Math.max(0.2, Math.atan2(0.6, d))) return true;
-  }
-  return false;
-}
-function wayAhead(s, o, fresh) {
-  if (AREA !== 'stairs') return false;
-  if (G.t - wayC > 0.1 || Math.hypot(PL.vx, PL.vz) > 0.9) wayT = G.t;
-  wayC = G.t;
-  if (fresh && G.t - wayT < 0.35 && toAmmo()) return false;   // 난간 너머에 있어 막혀 있으면 기다리지 않는다
-  const d0 = laneD(PL.x, PL.z, PL.y), goal = G.down ? -1 : 1;
-  // 어느 쪽으로 걷는지: 층계참 구석에서 벽을 보고 있으면 가던 쪽(올라갈 때는 위)으로 치고, 되돌아가는 쪽을 보고 있을 때만 반대로
-  if (fresh || !wayDir) wayDir = laneOff(d0 + goal * 1.3) <= laneOff(d0 - goal * 1.3) + 0.5 ? goal : -goal;
-  if (wayDir !== goal) { if (goal > 0 ? d0 < 0.8 : d0 > GOAL_D - ARC / 2) return false; laneAt(clamp(d0 + wayDir * s, 0, GOAL_D - ARC / 2), _ln); }
-  else {
-    // 위에서는 옥상 문, 내려와서는 1층 현관으로 꺾는다
-    const down = G.down, end = down ? ARC / 2 : FLOORS * LAP - ARC * 0.42, lobby = down && PL.y < 1 && PL.z > RUN, way = lobby ? 0 : Math.max(0, down ? d0 - end : end - d0);
-    const tail = !down ? 1.9 : lobby ? Math.hypot(ENT.x - PL.x, ZS - PL.z) : ZS - RUN, r = s - way;
-    if (lobby) { _ln.x = PL.x; _ln.z = PL.z; } else laneAt(down ? d0 - Math.min(s, way) : Math.min(d0 + s, end), _ln);
-    if (r > 0) { const k = clamp(r / Math.max(tail, 0.01), 0, 1); _ln.x += ((down ? ENT.x : DOOR_X) - _ln.x) * k; _ln.z += (ZS - 0.1 - _ln.z) * k; }
-  }
-  o.x = _ln.x; o.z = _ln.z; return true;
-}
-const followWay = makeFollow({ player: PL, input: INPUT, tap: TAP, ahead: wayAhead, ok: () => IS_TOUCH && QT.t <= 0, lane: true });
 for (const [id, fn] of [['reload', () => startReload()], ['swap', () => switchWeapon()], ['turn', () => quickTurn()], ['zoom', () => zoomCycle()]]) {
   const el = $(id);
   el.addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); el.classList.add('down'); if (G.state === 'play' && !PAUSED) fn(); });
@@ -4752,11 +4706,7 @@ function tick(dt) {
     if (turn) PL.yaw += turn * 2.6 * SENS * SC.sens * Math.min(1, 0.35 + keyTurnT * 2.6) * dt;
     turnTick(dt);
     TAP.tick(dt);
-    followWay(dt);
     scopeLimit(dt);
-    // 휴대폰: 걸어가는 동안 시선이 바닥이나 천장에 남아 있으면 천천히 앞을 본다 (계단에서는 오르내리는 쪽)
-    INPUT.lookIdle += dt;
-    if (IS_TOUCH && !SC.z && INPUT.lookIdle > 0.9 && !TAP.on && Math.hypot(INPUT.stick.x, INPUT.stick.z) > 0.3) PL.pitch = approach(PL.pitch, restPitch(), 1.5, dt);
   } else { QT.t = 0; TAP.cancel(); }
   playerMove(dt, G.state === 'play');
   scopeTick(dt);
@@ -4794,7 +4744,6 @@ function render() {
     if (G.state !== 'watch' && SC.k < 0.98 && SC.lean < 0.985) { renderer.clearDepth(); renderer.render(PZA.roof, camera); }
   }
   if (G.state !== 'watch' && !scoped()) { renderer.clearDepth(); renderer.render(vmScene, vmCamera); }
-  else if (TN && G.state !== 'watch') { renderer.clearDepth(); VM.root.visible = false; renderer.render(vmScene, vmCamera); VM.root.visible = true; }   // 조준경 앞에 걸터앉은 사람의 다리와 얼굴
   overTickDraw();
 }
 let lastT = performance.now();

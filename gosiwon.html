@@ -168,7 +168,7 @@
 (function(){var k=/[?&](me|region)=/.test(location.search);
 try{k=k||/^(Asia\/Seoul|ROK)$/.test(Intl.DateTimeFormat().resolvedOptions().timeZone)||/^KR/.test(localStorage.getItem('hg-country'))}catch(e){}
 document.write('<script src="/arcade/region.js"'+(k?'':' async')+'><\/script>')})();</script>
-<script>window.HG_MILD&&document.write('<script src="./tiny-room.js?v=1"><\/script>')</script>
+<script>window.HG_MILD&&document.write('<script src="./tiny-room.js?v=sit2"><\/script>')</script>
 <script>/* 시작에 필요한 파일을 하나라도 못 받으면 눌러도 반응 없는 화면에 멈춘다. 그 파일을 다시 받은 뒤 알아서 다시 연다 (세 번까지). */
 (function(){var k='reopen:'+location.pathname,on=false;
 window.reopenPage=function(src){if(on)return true;
@@ -673,7 +673,7 @@ if (!window.CSS || !CSS.supports || !CSS.supports('touch-action', 'pan-x pan-y')
 <link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2064%2064%27%3E%3Ccircle%20cx%3D%2732%27%20cy%3D%2734%27%20r%3D%2727%27%20fill%3D%27%23ffdcc6%27%20stroke%3D%27%231f1a24%27%20stroke-width%3D%273%27/%3E%3Cpath%20d%3D%27M6%2030C6%2012%2020%205%2033%205s26%208%2025%2025c-6-9-16-12-27-12S12%2021%206%2030z%27%20fill%3D%27%231c1519%27/%3E%3Cellipse%20cx%3D%2722%27%20cy%3D%2735%27%20rx%3D%277%27%20ry%3D%278.5%27%20fill%3D%27%233a1f12%27/%3E%3Cellipse%20cx%3D%2742%27%20cy%3D%2735%27%20rx%3D%277%27%20ry%3D%278.5%27%20fill%3D%27%233a1f12%27/%3E%3Ccircle%20cx%3D%2719.5%27%20cy%3D%2731.5%27%20r%3D%273%27%20fill%3D%27%23fff%27/%3E%3Ccircle%20cx%3D%2739.5%27%20cy%3D%2731.5%27%20r%3D%273%27%20fill%3D%27%23fff%27/%3E%3Cpath%20d%3D%27M26%2047q6%205%2012%200%27%20fill%3D%27none%27%20stroke%3D%27%238c3a3a%27%20stroke-width%3D%272.6%27%20stroke-linecap%3D%27round%27/%3E%3C/svg%3E">
 <title>친구하자드 — 집</title>
 <script src="./stage-link.js?sites=1" data-room="gosiwon"></script>
-<script src="./lang.js?v=kr1"></script>
+<script src="./lang.js?v=kr2"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <script>
@@ -745,6 +745,28 @@ body.touch #title .touchkeys, body.touch #gate .touchkeys { display: flex; }
 #pause .sens { display: grid; gap: 8px; width: 100%; font-weight: 900; font-size: 14px; color: var(--ink); }
 #pause .sens span { display: flex; justify-content: space-between; }
 #pause input[type=range] { width: 100%; accent-color: var(--ink); height: 28px; }
+#pause { z-index: 12; padding: var(--safe-t) var(--safe-r) var(--safe-b) var(--safe-l); }
+#pause .box { width: min(342px, calc(100vw - 32px)); min-width: 0; padding: 21px 22px 24px; gap: 0; }
+#pause .sens { font-size: 16px; gap: 2px; }
+#pause .sens span { align-items: center; }
+#pause #sensVal { font-variant-numeric: tabular-nums; }
+#pause #sens { height: 38px; margin: 0; cursor: pointer; }
+#pause .choice { display: flex; align-items: center; justify-content: space-between; width: 100%; min-height: 50px; gap: 10px; border-top: 1px solid #dedbe1; font-size: 16px; font-weight: 800; cursor: pointer; }
+#pause .choice input { -webkit-appearance: none; appearance: none; flex: none; width: 48px; height: 27px; border-radius: 18px; border: 2px solid var(--ink); margin: 0; background: #e6e4e9; display: flex; align-items: center; padding: 0 3px; color: var(--ink); cursor: pointer; }
+#pause .choice input::before { content: ''; width: 17px; height: 17px; border-radius: 50%; background: var(--ink); }
+#pause .choice input:checked { background: #ffda42; justify-content: flex-end; }
+#pause input:focus-visible { outline: 3px solid #236ccc; outline-offset: 3px; }
+#pause #resume { width: 100%; margin-top: 10px; padding: 12px 12px 11px 16px; font-size: 20px; line-height: 1.2; letter-spacing: .18em; font-weight: 900; }
+#pauseHint:empty { display: none; }
+#pause #pauseHint:not(:empty) { margin-top: 16px; }
+@media not all and (any-pointer: coarse) { body:not(.touch) #pause .touchLook { display: none; } }
+@media (max-height: 335px) {
+  #pause .box { padding: 11px 17px 14px; }
+  #pause #sens { height: 31px; }
+  #pause .choice { min-height: 43px; }
+  #pause #resume { margin-top: 6px; padding-block: 8px; }
+  #pause #pauseHint { display: none; }
+}
 #pause .inkbtn.small { font-size: 16px; letter-spacing: 0.2em; padding: 11px 18px 10px 24px; background: #fff; color: var(--ink) !important; border: 2px solid var(--ink); box-shadow: 0 4px 0 var(--ink); }
 
 /* 조준점 */
@@ -912,8 +934,10 @@ body:not(.touch) #touchUI { display: none; }
 
   <section id="pause" hidden>
     <div class="box">
-      <button class="inkbtn" id="resume" type="button" data-fh-copy="계속">계속</button>
       <label class="sens"><span><span data-fh-copy="둘러보기 감도">둘러보기 감도</span> <b id="sensVal">1.00</b></span><input type="range" id="sens" min="0.4" max="2.2" step="0.05" value="1"></label>
+      <label class="choice touchLook"><span data-fh-copy="밀고 있으면 계속 회전">밀고 있으면 계속 회전</span><input type="checkbox" role="switch" id="holdTurn" checked></label>
+      <label class="choice"><span data-fh-copy="바닥 안내선 표시">바닥 안내선 표시</span><input type="checkbox" role="switch" id="floorGuide" checked></label>
+      <button class="inkbtn" id="resume" type="button" data-fh-copy="계속">계속</button>
       <p id="pauseHint"></p>
     </div>
   </section>
@@ -975,10 +999,10 @@ body:not(.touch) #touchUI { display: none; }
   var roomTimer = setTimeout(roomFailed, 15000);
 </script>
 <script type="module" onerror="roomFailed()">
-import { bindRoomTouch, makeTapAim, makeFollow, tapButton } from './room-touch.js?v=tap4';
+import { bindRoomTouch, bindRoomOptions, makeTapAim, tapButton } from './room-touch.js?v=pan7';
 import { makeSfxBank, makeSweeper, recordLoop, glide, softCeiling, makeLagWatch } from './sfx-bank.js';
 import { glGuard } from './gl-guard.js';
-import { makeGuide } from './room-guide.js?v=2';
+import { makeGuide } from './room-guide.js?v=3';
 import * as THREE from './three.module.min.js';
 if (FHStage.entry) {
 window.__fhReady = true;
@@ -4100,7 +4124,7 @@ function flushCrowd() {
 // ───────────────────────── 나 ─────────────────────────
 const EYE = 1.36;
 const PL = { x: 16.5, z: 35.7, y: ENTRY_Y, eye: ENTRY_Y + EYE, yaw: 0, pitch: 0, vx: 0, vz: 0, r: 0.27, stepAcc: 0, bob: 0, bobAmt: 0, kick: 0, kickYaw: 0, shake: 0, clingers: [], pressure: 0, grace: 0, lastYaw: 0, lastPitch: 0, inHouse: true, run: 0, running: false, runBlock: 0 };
-const INPUT = { mx: 0, mz: 0, keys: { x: 0, z: 0 }, stick: { x: 0, z: 0 }, fire: false, trigger: false, tapFire: false, lookIdle: 0, run: false, stickRun: false };
+const INPUT = { mx: 0, mz: 0, keys: { x: 0, z: 0 }, stick: { x: 0, z: 0 }, fire: false, trigger: false, tapFire: false, run: false, stickRun: false };
 function playerReset() {
   Object.assign(PL, { x: 16.5, z: 35.75, y: ENTRY_Y, yaw: 0, pitch: -0.04, vx: 0, vz: 0, stepAcc: 0, bob: 0, bobAmt: 0, kick: 0, kickYaw: 0, shake: 0, pressure: 0, grace: 0, inHouse: true, run: 0, running: false, runBlock: 0 });
   PL.clingers.length = 0;
@@ -4445,7 +4469,6 @@ function bulletHit(dmgHead, dmgBody, dmgLegs, power, weapon, falloff = 0) {
   rayWalls(_ro.x, _ro.y, _ro.z, _rd.x, _rd.y, _rd.z, 60);
   const wallT = RAY.t, wn = { x: RAY.nx, y: RAY.ny, z: RAY.nz }, surf = RAY.surf;
   rayPeople(_ro, _rd, wallT);
-  if (TN && TN.shot(_ro, _rd, HIT.p ? HIT.t : wallT, power, IS_TOUCH ? 0.05 : 0)) return null;
   if (HIT.p) {
     const p = HIT.p, t = HIT.t;
     const hx = _ro.x + _rd.x * t, hy = _ro.y + _rd.y * t, hz = _ro.z + _rd.z * t;
@@ -4466,7 +4489,6 @@ function shootPistol(h) {
   applyCamera(0); // 직전 렌더 뒤에 들어온 조준 입력도 이번 발에 반영한다.
   const arm = VM.arms[h];
   arm.rec = 1; arm.flashT = 0.055; arm.slideT = 0.09;
-  if (TN) TN.kick();
   arm.flash.material.rotation = rand(0, TAU); const fs = rand(0.085, 0.12); arm.flash.scale.set(fs, fs, 1);
   sfxPistol(h ? -0.25 : 0.25);
   PL.kick += 0.026; PL.kickYaw += rand(-0.006, 0.006);
@@ -4483,7 +4505,6 @@ function shootShotgun() {
   applyCamera(0); // 직전 렌더 뒤에 들어온 조준 입력도 이번 발에 반영한다.
   const s = VM.shot;
   s.rec = 1; s.flashT = 0.07;
-  if (TN) TN.kick(1.6);
   s.flash.material.rotation = rand(0, TAU);
   sfxShotgun();
   PL.kick += 0.06; PL.kickYaw += rand(-0.01, 0.01); PL.shake = Math.max(PL.shake, 0.5);
@@ -4768,15 +4789,12 @@ function dropMags() {
 // ───────────────────────── 게임 상태 ─────────────────────────
 const G = { state: 'title', t: 0, playT: 0, kills: 0, event: false, eventT: 0, spawnAcc: 0, overT: 0, exitT: 0, sensorT: -1, obj: '', heartT: 0, chorusT: 0, navT: 0, ease: 0.4 };
 const MAX_EVENT = 15;
-// 한국판: 물에 젖은 사람은 쪼그라들어 따라다니고 매달린다 (tiny-room.js). 원본에서는 만들지 않는다.
+// 한국판: 물에 젖은 사람은 쪼그라들어 그 자리에 주저앉는다 (tiny-room.js). 원본에서는 만들지 않는다.
 const TN = TNS ? FHTiny.room({
-  THREE, PL, G, VM, camera, vmCamera, P, NPOSE, C, CR, CA, applyRig, FACE_OFF, PART_DEFS, live, CROWD_GEO, CROWD_COLORS, G3, headGeo, mergeGeos, noisify, OUTLINE, GRAD, losClear, playVoice, panOf, bank, outChain, inView,
-  mat: crowdMat, headMat: crowdHeadMat, out: OUT_LIT, faceTex: TEX.face, parent: scene, linkKills: LINK_KILLS, voices: [...F_KEYS_F, ...F_KEYS_M], snd: TNS, ac: () => ac, ok, muted: () => MUTED && !OFFLINE, rockets: [],
-  floorAt, collide: (o, r) => collideCircle(o, r, o.y + 0.05, o.y + 0.5), face: setFace, busy: () => WEP.switchT > 0 || WEP.stabT > 0 || PL.clingers.length > 0,
+  THREE, PL, P, NPOSE, C, CR, CA, applyRig, FACE_OFF, PART_DEFS, live, CROWD_GEO, G3, headGeo, mergeGeos, noisify, playVoice, panOf, bank, outChain,
+  mat: crowdMat, headMat: crowdHeadMat, out: OUT_LIT, parent: scene, snd: TNS, ac: () => ac, ok, muted: () => MUTED && !OFFLINE,
+  floorAt, collide: (o, r) => collideCircle(o, r, o.y + 0.05, o.y + 0.5), face: setFace,
   drop: (x, y, z, vx, vy, vz, r) => ptSpawn(0, x, y, z, vx, vy, vz, r, 0x62bff5), puddle: (x, y, z, s) => addDecal(x, floorAt(x, z), z, 0, 1, 0, s, 3, 0.7),
-  arm: () => WEP.cur === 'pistol' ? { g: VM.arms[1].g, o: [-0.004, -0.112, 0.05], d: [-0.3, -0.62, 0.72], s: [0, 0.112, -0.028] } : { g: VM.shot.pump, o: [-0.02, -0.055, 0.03], d: [-0.42, -0.55, 0.72], s: [0, 0.056, 0.04] },
-  seat: (k) => WEP.cur === 'pistol' ? (k > 1 ? { g: VM.arms[3 - k].g, x: k === 2 ? 0.024 : -0.024, y: -0.11, z: 0.135, yaw: k === 2 ? 0.5 : -0.5, s: 1.05 } : { g: VM.arms[k].g, x: 0, y: k === 0 && VM.knife.visible ? 0.03 : 0.112, z: k === 0 && VM.knife.visible ? 0.01 : -0.028, yaw: k ? 0.3 : -0.3 })
-    : [{ g: VM.shot.g, x: 0, y: 0.056, z: -0.34, yaw: -0.4, s: 1.1 }, { g: VM.shot.g, x: 0, y: 0.056, z: -0.06, yaw: -0.4 }, null][k],
 }) : null;
 // 게임 시간 기준 예약 (멈춤 동안에는 안 흐름)
 const LATER = [];
@@ -5459,7 +5477,6 @@ function overTick(dt) {
     G.said = true;
     const say = $('say'); say.hidden = false; say.classList.remove('go'); void say.offsetWidth; say.classList.add('go');
     playVoice('p_no', { gain: 1.0, verb: 0.2 });
-    if (TN) TN.refuse();
   }
   if (G.overT > G.sweepEnd + (TN ? 2.9 : 1.7) && !G.ending) { G.ending = true; fadeTo('#ffffff', 0.8, showResult); }
 }
@@ -5800,7 +5817,6 @@ function resetWorld() {
   sfxDragAllStop();
   resetLights();
   playerReset(); weaponsReset();
-  if (TN) TN.arrive(3 + LINK_KILLS * 0.2);
   Object.assign(G, { t: 0, playT: 0, kills: 0, event: false, eventT: 0, spawnAcc: 0, overT: 0, exitT: 0, sensorT: -1, heartT: 0, chorusT: 0, navT: 0, ease: EASE0, ending: false, sweep: [], said: false, rattleT: 0 });
   GUIDE.reset();
   lastKills = -1;
@@ -5883,6 +5899,7 @@ $('pauseBtn').addEventListener('click', () => { if (G.state === 'play') setPause
 // 걸으면서도 (다른 손가락이 화면에 닿아 있어도) 눌리게
 tapButton($('pauseBtn'), () => { if (G.state === 'play') setPaused(true); });
 tapButton($('resume'), resumePlay);
+const getContinuous = bindRoomOptions(store, GUIDE);
 const sensEl = $('sens'), sensVal = $('sensVal');
 sensEl.value = SENS; sensVal.textContent = SENS.toFixed(2);
 sensEl.addEventListener('input', () => { SENS = +sensEl.value; sensVal.textContent = SENS.toFixed(2); store.set('fh_room_sens', SENS); });
@@ -5957,12 +5974,10 @@ const TAP = makeTapAim({
 });
 const releaseTouch = bindRoomTouch({
   canvas, stickEl: $('stick'), fireEl: $('fire'), input: INPUT, player: PL,
-  getSensitivity: () => SENS, onTouch: () => setTouch(true), xhairEl: $('xhair'),
+  getContinuous, getSensitivity: () => SENS, onTouch: () => setTouch(true), xhairEl: $('xhair'),
   skipIntro: () => { if (G.state !== 'door') return false; skipDoor(); return true; },
   canPlay: () => G.state === 'play' && !PAUSED, fireNow: tryFire, tap: TAP,
 });
-// 앞으로 걷기만 해도 모퉁이에서 화면이 바닥 화살표를 따라 같이 돈다
-const followWay = makeFollow({ player: PL, input: INPUT, tap: TAP, ahead: (s, o) => GUIDE.ahead(s, o), ok: () => IS_TOUCH && QT.t <= 0 });
 // 뒤돌기 (바이오하자드 퀵턴): 0.24초 동안 180도
 // 화면 밖에서 다가오는 사람이 있으면 그중 가장 가까운 사람 쪽으로, 없으면 정반대로 돈다
 const QT = { t: 0, from: 0, turn: Math.PI, dur: 0.24 };
@@ -6019,10 +6034,6 @@ function tick(dt) {
   } else QT.t = 0;
   if (G.state === 'play') {
     TAP.tick(dt);
-    followWay(dt);
-    // 휴대폰: 걸어가는 동안 시선이 바닥이나 천장에 남아 있으면 천천히 앞을 본다
-    INPUT.lookIdle += dt;
-    if (IS_TOUCH && INPUT.lookIdle > 0.9 && !TAP.on && Math.hypot(INPUT.stick.x, INPUT.stick.z) > 0.3) PL.pitch = approach(PL.pitch, -0.04, 1.3, dt);
   } else TAP.cancel();
   playerMove(dt, G.state === 'play');
   weaponTick(dt);
